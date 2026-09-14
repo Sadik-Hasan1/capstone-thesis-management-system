@@ -65,6 +65,43 @@ function App() {
         <p className={styles.description}>
           Sign in to manage your capstone and thesis.
         </p>
+        <div className={styles.loginFields}>
+          <div className={styles.field}>
+            <label htmlFor="login-email" className={styles.label}>
+              Email
+            </label>
+
+            <input
+              id="login-email"
+              name="email"
+              type="email"
+              autoComplete="username"
+              placeholder="Enter your email"
+              className={styles.input}
+              required
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="login-password" className={styles.label}>
+              Password
+            </label>
+
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              className={styles.input}
+              required
+            />
+          </div>
+
+          <button type="button" className={styles.signInButton}>
+            Sign in
+          </button>
+        </div>
       </section>
     </main>
   );
