@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { login } from "./lib/auth";
 import styles from "./App.module.css";
+import RegisterForm from "./RegisterForm";
 
 type Theme = "light" | "dark";
 
 function App() {
+  const [showRegister, setShowRegister] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -94,7 +96,13 @@ function App() {
         </svg>
       </button>
 
-      <section className={styles.card} aria-labelledby="login-title">
+      {showRegister && <RegisterForm onBack={() => setShowRegister(false)} />}
+
+      <section
+        className={styles.card}
+        aria-labelledby="login-title"
+        hidden={showRegister}
+      >
         <p className={styles.brand}>ProjectSphere</p>
 
         <h1 id="login-title" className={styles.title}>
@@ -197,6 +205,14 @@ function App() {
             {isSubmitting ? "Signing in…" : "Sign in"}
           </button>
         </form>
+        <button
+          type="button"
+          className={styles.authSwitch}
+          onClick={() => setShowRegister(true)}
+          disabled={isSubmitting}
+        >
+          New student? Create an account
+        </button>
       </section>
     </main>
   );

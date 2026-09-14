@@ -211,3 +211,43 @@
   cursor: default;
   opacity: 0.5;
 }
+.registerFields {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.academicGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.authSwitch {
+  display: block;
+  margin: 24px auto 0;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-focus);
+  font-size: 14px;
+}
+
+.authSwitch:hover {
+  text-decoration: underline;
+}
+
+.authSwitch:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+@media (max-width: 480px) {
+  .academicGrid {
+    grid-template-columns: 1fr;
+  }
+}

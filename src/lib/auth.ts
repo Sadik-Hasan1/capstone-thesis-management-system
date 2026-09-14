@@ -59,3 +59,55 @@ export async function login(
     token_type: data.token_type,
   };
 }
+export type RegisterData = {
+  name: string;
+  email: string;
+  password: string;
+  student_id: string;
+  department: string;
+  level: string;
+  term: string;
+  section: string;
+};
+
+export async function registerAccount(values: RegisterData): Promise<void> {
+  const baseUrl = import.meta.env.VITE_API_BASE_URL;
+
+  if (!baseUrl) {
+    throw new Error("Backend address is missing.");
+  }
+
+  const response = await fetch(`${baseUrl.replace(/\/+$/, "")}/auth/register`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      name: values.name.trim(),
+      email: values.email.trim(),
+      password: values.password,
+      student_id: values.student_id.trim(),
+      department: values.department.trim(),
+      level: values.level.trim(),
+      term: values.term.trim(),
+      section: values.section.trim(),
+    }),
+  });
+
+  if (!response.ok) {
+    const data: unknown = await response.json().catch(() => null);
+
+    let message = "Could not create your account. Please try again.";
+
+    if (typeof data === "object" && data !== null && "detail" in data) {
+      if (typeof data.detail === "string") {
+        message = data.detail;
+      } else if (Array.isArray(data.detail)) {
+        message = "Please check your registration details.";
+      }
+    }
+
+    throw new Error(message);
+  }
+}
