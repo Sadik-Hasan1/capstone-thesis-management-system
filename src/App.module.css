@@ -144,3 +144,70 @@
 .signInButton:active {
   transform: translateY(1px);
 }
+.errorMessage,
+.successMessage {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.errorMessage {
+  color: var(--color-danger);
+}
+
+.successMessage {
+  color: var(--color-success);
+}
+
+.signInButton:disabled {
+  cursor: wait;
+  opacity: 0.65;
+  transform: none;
+  filter: none;
+}
+
+.input:disabled {
+  opacity: 0.7;
+}
+/* Icon-only theme button */
+.themeButton {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+}
+
+/* Password input and eye button */
+.passwordField {
+  position: relative;
+}
+
+.passwordInput {
+  padding-right: 52px;
+}
+
+.passwordToggle {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-muted);
+}
+
+.passwordToggle:hover {
+  color: var(--color-text);
+}
+
+.passwordToggle:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
