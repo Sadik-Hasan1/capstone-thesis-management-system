@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { login } from "./lib/auth";
+import { getProfile, login } from "./lib/auth";
+import type { UserProfile } from "./lib/auth";
 import styles from "./App.module.css";
 import RegisterForm from "./RegisterForm";
 import ForgotPasswordForm from "./ForgotPasswordForm";
 import ResetPasswordForm from "./ResetPasswordForm";
+import LoginSuccessDialog from "./LoginSuccessDialog";
 type Theme = "light" | "dark";
 
 function App() {
@@ -31,6 +33,8 @@ function App() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [accessToken, setAccessToken] = useState("");
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [showLoginSuccess, setShowLoginSuccess] = useState(false);
 
   const [theme, setTheme] = useState<Theme>(() => {
     try {
@@ -63,11 +67,17 @@ function App() {
 
     setError("");
     setAccessToken("");
+    setProfile(null);
+    setShowLoginSuccess(false);
     setIsSubmitting(true);
 
     try {
       const result = await login(email, password);
+      const userProfile = await getProfile(result.access_token);
+
+      setProfile(userProfile);
       setAccessToken(result.access_token);
+      setShowLoginSuccess(true);
     } catch (err) {
       if (err instanceof TypeError) {
         setError("Could not connect to the server. Please try again.");
@@ -229,10 +239,12 @@ function App() {
             </p>
           )}
 
-          {accessToken && (
-            <p className={styles.successMessage} role="status">
-              Signed in successfully.
-            </p>
+          {showLoginSuccess && accessToken && profile && (
+            <LoginSuccessDialog
+              name={profile.name}
+              role={profile.role}
+              onClose={() => setShowLoginSuccess(false)}
+            />
           )}
 
           <button

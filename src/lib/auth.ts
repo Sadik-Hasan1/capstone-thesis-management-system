@@ -305,3 +305,75 @@ export async function resetPassword(
 
   return data.message;
 }
+export type UserProfile = {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+};
+
+export async function getProfile(accessToken: string): Promise<UserProfile> {
+  const baseUrl = import.meta.env.VITE_API_BASE_URL;
+
+  if (!baseUrl) {
+    throw new Error("Backend address is missing.");
+  }
+
+  if (!accessToken) {
+    throw new Error("Please sign in again.");
+  }
+
+  const response = await fetch(
+    `${baseUrl.replace(/\/+$/, "")}/settings/profile`,
+    {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+  );
+
+  const data: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error("Your session has expired. Please sign in again.");
+    }
+
+    let message = "Could not load your profile. Please try again.";
+
+    if (
+      typeof data === "object" &&
+      data !== null &&
+      "detail" in data &&
+      typeof data.detail === "string"
+    ) {
+      message = data.detail;
+    }
+
+    throw new Error(message);
+  }
+
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    !("id" in data) ||
+    typeof data.id !== "number" ||
+    !("name" in data) ||
+    typeof data.name !== "string" ||
+    !("email" in data) ||
+    typeof data.email !== "string" ||
+    !("role" in data) ||
+    typeof data.role !== "string"
+  ) {
+    throw new Error("The server returned an unexpected profile.");
+  }
+
+  return {
+    id: data.id,
+    name: data.name,
+    email: data.email,
+    role: data.role,
+  };
+}

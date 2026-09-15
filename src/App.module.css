@@ -262,3 +262,45 @@
 .backButton svg {
   flex-shrink: 0;
 }
+.successDialog {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100svh - 48px);
+  margin: auto;
+  padding: 32px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: center;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+}
+
+.successDialog::backdrop {
+  background: rgba(8, 11, 22, 0.6);
+  backdrop-filter: blur(6px);
+}
+
+.successIcon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-glass);
+  color: var(--color-success);
+}
+
+.roleBadge {
+  display: inline-block;
+  margin: 20px 0 24px;
+  padding: 6px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-focus);
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
