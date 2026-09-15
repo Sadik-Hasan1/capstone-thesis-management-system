@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { registerAccount } from "./lib/auth";
 import styles from "./App.module.css";
+import PasswordField from "./PasswordField";
 
 type RegisterFormProps = {
   onBack: () => void;
@@ -109,29 +110,19 @@ export default function RegisterForm({ onBack }: RegisterFormProps) {
                 />
               </label>
 
-              <label className={styles.field}>
-                <span className={styles.label}>Password</span>
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="Create a password"
-                  className={styles.input}
-                  required
-                />
-              </label>
+              <PasswordField
+                name="password"
+                label="Password"
+                placeholder="Create a password"
+                disabled={isSubmitting}
+              />
 
-              <label className={styles.field}>
-                <span className={styles.label}>Confirm password</span>
-                <input
-                  name="confirm_password"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="Enter the same password again"
-                  className={styles.input}
-                  required
-                />
-              </label>
+              <PasswordField
+                name="confirm_password"
+                label="Confirm password"
+                placeholder="Enter the same password again"
+                disabled={isSubmitting}
+              />
 
               <div className={styles.academicGrid}>
                 {academicFields.map((field) => (
