@@ -248,3 +248,60 @@ export async function forgotPassword(email: string): Promise<string> {
 
   return data.message;
 }
+export async function resetPassword(
+  token: string,
+  newPassword: string,
+): Promise<string> {
+  const baseUrl = import.meta.env.VITE_API_BASE_URL;
+
+  if (!baseUrl) {
+    throw new Error("Backend address is missing.");
+  }
+
+  if (!token.trim()) {
+    throw new Error("Reset link is missing a token. Request a new link.");
+  }
+
+  const response = await fetch(
+    `${baseUrl.replace(/\/+$/, "")}/auth/reset-password`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        token: token.trim(),
+        new_password: newPassword,
+      }),
+    },
+  );
+
+  const data: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    let message = "Could not reset your password. Please try again.";
+
+    if (
+      typeof data === "object" &&
+      data !== null &&
+      "detail" in data &&
+      typeof data.detail === "string"
+    ) {
+      message = data.detail;
+    }
+
+    throw new Error(message);
+  }
+
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    !("message" in data) ||
+    typeof data.message !== "string"
+  ) {
+    throw new Error("The server returned an unexpected response.");
+  }
+
+  return data.message;
+}

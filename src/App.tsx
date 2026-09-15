@@ -4,12 +4,29 @@ import { login } from "./lib/auth";
 import styles from "./App.module.css";
 import RegisterForm from "./RegisterForm";
 import ForgotPasswordForm from "./ForgotPasswordForm";
-
+import ResetPasswordForm from "./ResetPasswordForm";
 type Theme = "light" | "dark";
 
 function App() {
   const [showRegister, setShowRegister] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
+  const [showReset, setShowReset] = useState(
+    () => window.location.pathname === "/auth/reset-password",
+  );
+
+  const [resetToken, setResetToken] = useState(
+    () => new URLSearchParams(window.location.search).get("token") ?? "",
+  );
+
+  function leaveReset(openForgot: boolean) {
+    window.history.replaceState(null, "", "/");
+    setResetToken("");
+    setShowReset(false);
+    setShowRegister(false);
+    setShowForgot(openForgot);
+    setError("");
+    setAccessToken("");
+  }
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -100,11 +117,18 @@ function App() {
 
       {showRegister && <RegisterForm onBack={() => setShowRegister(false)} />}
       {showForgot && <ForgotPasswordForm onBack={() => setShowForgot(false)} />}
+      {showReset && (
+        <ResetPasswordForm
+          token={resetToken}
+          onBack={() => leaveReset(false)}
+          onRequestNewLink={() => leaveReset(true)}
+        />
+      )}
 
       <section
         className={styles.card}
         aria-labelledby="login-title"
-        hidden={showRegister || showForgot}
+        hidden={showRegister || showForgot || showReset}
       >
         <p className={styles.brand}>ProjectSphere</p>
 
