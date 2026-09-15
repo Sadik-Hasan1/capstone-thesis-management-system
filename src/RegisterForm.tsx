@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { registerAccount } from "./lib/auth";
 import styles from "./App.module.css";
 import PasswordField from "./PasswordField";
+import VerifyEmailForm from "./VerifyEmailForm";
 
 type RegisterFormProps = {
   onBack: () => void;
@@ -20,6 +21,7 @@ export default function RegisterForm({ onBack }: RegisterFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [isCreated, setIsCreated] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState("");
 
   async function handleRegister(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,7 +53,8 @@ export default function RegisterForm({ onBack }: RegisterFormProps) {
         term: read("term"),
         section: read("section"),
       });
-
+      setRegisteredEmail(read("email").trim());
+      setIsCreated(true);
       setIsCreated(true);
     } catch (err) {
       setError(
@@ -65,7 +68,9 @@ export default function RegisterForm({ onBack }: RegisterFormProps) {
       setIsSubmitting(false);
     }
   }
-
+  if (isCreated) {
+    return <VerifyEmailForm email={registeredEmail} onBack={onBack} />;
+  }
   return (
     <section className={styles.card} aria-labelledby="register-title">
       <p className={styles.brand}>ProjectSphere</p>

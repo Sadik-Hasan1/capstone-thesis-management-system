@@ -111,3 +111,140 @@ export async function registerAccount(values: RegisterData): Promise<void> {
     throw new Error(message);
   }
 }
+export async function verifyEmail(email: string, code: string): Promise<void> {
+  const baseUrl = import.meta.env.VITE_API_BASE_URL;
+
+  if (!baseUrl) {
+    throw new Error("Backend address is missing.");
+  }
+
+  const response = await fetch(
+    `${baseUrl.replace(/\/+$/, "")}/auth/verify-email`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        email: email.trim(),
+        code: code.trim(),
+      }),
+    },
+  );
+
+  const data: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    let message = "Could not verify your email. Please try again.";
+
+    if (
+      typeof data === "object" &&
+      data !== null &&
+      "detail" in data &&
+      typeof data.detail === "string"
+    ) {
+      message = data.detail;
+    }
+
+    throw new Error(message);
+  }
+}
+export async function resendVerification(email: string): Promise<string> {
+  const baseUrl = import.meta.env.VITE_API_BASE_URL;
+
+  if (!baseUrl) {
+    throw new Error("Backend address is missing.");
+  }
+
+  const response = await fetch(
+    `${baseUrl.replace(/\/+$/, "")}/auth/resend-verification`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        email: email.trim(),
+      }),
+    },
+  );
+
+  const data: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    let message = "Could not resend the code. Please try again.";
+
+    if (
+      typeof data === "object" &&
+      data !== null &&
+      "detail" in data &&
+      typeof data.detail === "string"
+    ) {
+      message = data.detail;
+    }
+
+    throw new Error(message);
+  }
+
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    !("message" in data) ||
+    typeof data.message !== "string"
+  ) {
+    throw new Error("The server returned an unexpected response.");
+  }
+
+  return data.message;
+}
+export async function forgotPassword(email: string): Promise<string> {
+  const baseUrl = import.meta.env.VITE_API_BASE_URL;
+
+  if (!baseUrl) {
+    throw new Error("Backend address is missing.");
+  }
+
+  const response = await fetch(
+    `${baseUrl.replace(/\/+$/, "")}/auth/forgot-password`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        email: email.trim(),
+      }),
+    },
+  );
+
+  const data: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    let message = "Could not request a password reset. Please try again.";
+
+    if (
+      typeof data === "object" &&
+      data !== null &&
+      "detail" in data &&
+      typeof data.detail === "string"
+    ) {
+      message = data.detail;
+    }
+
+    throw new Error(message);
+  }
+
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    !("message" in data) ||
+    typeof data.message !== "string"
+  ) {
+    throw new Error("The server returned an unexpected response.");
+  }
+
+  return data.message;
+}

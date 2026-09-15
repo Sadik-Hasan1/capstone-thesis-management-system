@@ -3,11 +3,13 @@ import type { FormEvent } from "react";
 import { login } from "./lib/auth";
 import styles from "./App.module.css";
 import RegisterForm from "./RegisterForm";
+import ForgotPasswordForm from "./ForgotPasswordForm";
 
 type Theme = "light" | "dark";
 
 function App() {
   const [showRegister, setShowRegister] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -97,11 +99,12 @@ function App() {
       </button>
 
       {showRegister && <RegisterForm onBack={() => setShowRegister(false)} />}
+      {showForgot && <ForgotPasswordForm onBack={() => setShowForgot(false)} />}
 
       <section
         className={styles.card}
         aria-labelledby="login-title"
-        hidden={showRegister}
+        hidden={showRegister || showForgot}
       >
         <p className={styles.brand}>ProjectSphere</p>
 
@@ -184,7 +187,18 @@ function App() {
               </button>
             </div>
           </div>
-
+          <button
+            type="button"
+            className={styles.authSwitch}
+            style={{ margin: 0, justifySelf: "end" }}
+            onClick={() => {
+              setError("");
+              setShowForgot(true);
+            }}
+            disabled={isSubmitting}
+          >
+            Forgot password?
+          </button>
           {error && (
             <p className={styles.errorMessage} role="alert">
               {error}
