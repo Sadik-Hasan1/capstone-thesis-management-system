@@ -7,6 +7,7 @@ import RegisterForm from "./RegisterForm";
 import ForgotPasswordForm from "./ForgotPasswordForm";
 import ResetPasswordForm from "./ResetPasswordForm";
 import LoginSuccessDialog from "./LoginSuccessDialog";
+import StudentDashboard from "./StudentDashboard";
 type Theme = "light" | "dark";
 
 function App() {
@@ -35,6 +36,7 @@ function App() {
   const [accessToken, setAccessToken] = useState("");
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [showLoginSuccess, setShowLoginSuccess] = useState(false);
+  const [showDashboard, setShowDashboard] = useState(false);
 
   const [theme, setTheme] = useState<Theme>(() => {
     try {
@@ -94,7 +96,29 @@ function App() {
   }
 
   const nextTheme = theme === "dark" ? "light" : "dark";
-
+  if (showDashboard && accessToken && profile?.role === "student") {
+    return (
+      <StudentDashboard
+        name={profile.name}
+        theme={theme}
+        onToggleTheme={() =>
+          setTheme((previous) => (previous === "dark" ? "light" : "dark"))
+        }
+        onSignOut={() => {
+          setShowDashboard(false);
+          setShowLoginSuccess(false);
+          setAccessToken("");
+          setProfile(null);
+          setError("");
+          setShowRegister(false);
+          setShowForgot(false);
+          setShowReset(false);
+          setResetToken("");
+          window.history.replaceState(null, "", "/");
+        }}
+      />
+    );
+  }
   return (
     <main className={styles.page}>
       <button
@@ -243,7 +267,13 @@ function App() {
             <LoginSuccessDialog
               name={profile.name}
               role={profile.role}
-              onClose={() => setShowLoginSuccess(false)}
+              onClose={() => {
+                setShowLoginSuccess(false);
+
+                if (profile.role === "student") {
+                  setShowDashboard(true);
+                }
+              }}
             />
           )}
 

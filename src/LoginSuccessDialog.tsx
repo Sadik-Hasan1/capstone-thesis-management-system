@@ -73,7 +73,7 @@ export default function LoginSuccessDialog({
         onClick={onClose}
         autoFocus
       >
-        Close
+        {role === "student" ? "Go to dashboard" : "Close"}
       </button>
     </dialog>
   );
