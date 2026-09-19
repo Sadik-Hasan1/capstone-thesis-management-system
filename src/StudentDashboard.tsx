@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import styles from "./StudentDashboard.module.css";
 
 type StudentDashboardProps = {
@@ -9,17 +10,30 @@ type StudentDashboardProps = {
 };
 
 type IconName =
+  | "dashboard"
   | "group"
   | "supervisor"
+  | "research"
+  | "more"
   | "proposal"
   | "progress"
   | "tasks"
   | "calendar"
+  | "search"
+  | "bell"
+  | "chat"
   | "sun"
   | "moon";
-
 function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, ReactNode> = {
+    dashboard: (
+      <>
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </>
+    ),
     group: (
       <>
         <circle cx="9" cy="7" r="3" />
@@ -31,6 +45,20 @@ function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
       <>
         <path d="m2 9 10-5 10 5-10 5-10-5Z" />
         <path d="M6 11v6c4 3 8 3 12 0v-6M22 9v7" />
+      </>
+    ),
+    research: (
+      <>
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-4-4" />
+        <path d="M8 11h6M11 8v6" />
+      </>
+    ),
+    more: (
+      <>
+        <circle cx="5" cy="12" r="1" />
+        <circle cx="12" cy="12" r="1" />
+        <circle cx="19" cy="12" r="1" />
       </>
     ),
     proposal: (
@@ -55,6 +83,24 @@ function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
       <>
         <rect x="3" y="5" width="18" height="16" rx="2" />
         <path d="M16 3v4M8 3v4M3 11h18M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h.01" />
+      </>
+    ),
+    search: (
+      <>
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-4-4" />
+      </>
+    ),
+    bell: (
+      <>
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+        <path d="M10 21h4" />
+      </>
+    ),
+    chat: (
+      <>
+        <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z" />
+        <path d="M8 10h.01M12 10h.01M16 10h.01" />
       </>
     ),
     sun: (
@@ -96,6 +142,69 @@ export default function StudentDashboard({
   onToggleTheme,
   onSignOut,
 }: StudentDashboardProps) {
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [chatPanelOpen, setChatPanelOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchMessage, setSearchMessage] = useState("");
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+
+    function handleOutsideClick(event: PointerEvent) {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(event.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setProfileMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [profileMenuOpen]);
+  function handleDashboardSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const query = searchQuery.trim().toLowerCase();
+
+    if (!query) {
+      setSearchMessage("Type what you want to find.");
+      return;
+    }
+
+    const searchableSections = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-dashboard-search]"),
+    );
+
+    const matchedSection = searchableSections.find((section) =>
+      section.dataset.dashboardSearch?.toLowerCase().includes(query),
+    );
+
+    if (!matchedSection) {
+      setSearchMessage("No matching dashboard section found.");
+      return;
+    }
+
+    matchedSection.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+
+    matchedSection.focus({ preventScroll: true });
+    setSearchMessage("");
+  }
   const firstName = name.trim().split(/\s+/)[0] || "Student";
   const initials =
     name
@@ -112,89 +221,276 @@ export default function StudentDashboard({
       <div className={styles.container}>
         <header className={styles.navbar}>
           <div className={styles.brand}>
-            <span className={styles.logo}>P</span>
+            <span className={styles.logo}>
+              <span className={styles.logoLetter}>P</span>
+            </span>
             <span>ProjectSphere</span>
           </div>
 
           <nav className={styles.navigation} aria-label="Student navigation">
             <span className={styles.navItem} aria-current="page">
-              Dashboard
+              <Icon name="dashboard" size={18} />
+              <span>Dashboard</span>
             </span>
 
-            {["My Group", "Supervisor", "Research", "More"].map((label) => (
-              <button
-                key={label}
-                type="button"
-                className={styles.navItem}
-                disabled
-                title="This page is not connected yet"
-              >
-                {label}
-                {(label === "Research" || label === "More") && (
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    aria-hidden="true"
-                  >
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                )}
-              </button>
-            ))}
-          </nav>
-
-          <div className={styles.actions}>
             <button
               type="button"
-              className={styles.iconButton}
-              onClick={onToggleTheme}
-              aria-label={
-                theme === "dark"
-                  ? "Switch to light mode"
-                  : "Switch to dark mode"
-              }
-              title={
-                theme === "dark"
-                  ? "Switch to light mode"
-                  : "Switch to dark mode"
-              }
+              className={styles.navItem}
+              disabled
+              title="My Group page will be connected next"
             >
-              <Icon name={theme === "dark" ? "sun" : "moon"} size={20} />
+              <Icon name="group" size={18} />
+              <span>My Group</span>
             </button>
 
-            <span
-              className={`${styles.iconButton} ${styles.avatar}`}
-              aria-label={name}
-              title={name}
+            <button
+              type="button"
+              className={styles.navItem}
+              disabled
+              title="Supervisor page will be connected later"
             >
-              {initials}
-            </span>
+              <Icon name="supervisor" size={18} />
+              <span>Supervisor</span>
+            </button>
 
             <button
               type="button"
-              className={styles.iconButton}
-              onClick={onSignOut}
-              aria-label="Sign out"
-              title="Sign out"
+              className={styles.navItem}
+              disabled
+              title="Research menu will be connected later"
             >
+              <Icon name="research" size={18} />
+              <span>Research</span>
               <svg
-                width="20"
-                height="20"
+                width="15"
+                height="15"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
                 aria-hidden="true"
               >
-                <path d="M9 4H4v16h5M9 12h12m-4-4 4 4-4 4" />
+                <path d="m6 9 6 6 6-6" />
               </svg>
             </button>
+
+            <button
+              type="button"
+              className={styles.navItem}
+              disabled
+              title="More menu will be connected later"
+            >
+              <Icon name="more" size={18} />
+              <span>More</span>
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+          </nav>
+          <form
+            className={styles.searchForm}
+            role="search"
+            onSubmit={handleDashboardSearch}
+          >
+            <Icon name="search" size={18} />
+
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => {
+                setSearchQuery(event.target.value);
+                setSearchMessage("");
+              }}
+              placeholder="Search dashboard"
+              aria-label="Search dashboard"
+              list="dashboard-search-options"
+              className={styles.searchInput}
+            />
+
+            <datalist id="dashboard-search-options">
+              <option value="My Group" />
+              <option value="Supervisor" />
+              <option value="Proposal Status" />
+              <option value="Overall Progress" />
+              <option value="Pending Tasks" />
+              <option value="Upcoming Deadlines" />
+            </datalist>
+
+            <button type="submit" className={styles.searchButton}>
+              Search
+            </button>
+
+            {searchMessage && (
+              <span className={styles.searchMessage} role="status">
+                {searchMessage}
+              </span>
+            )}
+          </form>
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={`${styles.iconButton} ${styles.notificationButton}`}
+              aria-label="Open notifications"
+              title="Notifications"
+            >
+              <Icon name="bell" size={20} />
+
+              <span
+                className={styles.notificationBadge}
+                aria-label="No new notifications"
+              >
+                0
+              </span>
+            </button>
+
+            <div className={styles.profileMenuWrapper} ref={profileMenuRef}>
+              <button
+                type="button"
+                className={`${styles.iconButton} ${styles.avatar}`}
+                onClick={() => setProfileMenuOpen((previous) => !previous)}
+                aria-label={`Open profile menu for ${name}`}
+                aria-haspopup="menu"
+                aria-expanded={profileMenuOpen}
+                title={name}
+              >
+                {initials}
+              </button>
+
+              {profileMenuOpen && (
+                <div className={styles.profileMenu} role="menu">
+                  <div className={styles.profileSummary}>
+                    <span className={styles.profileAvatar}>{initials}</span>
+
+                    <span className={styles.profileIdentity}>
+                      <strong>{name}</strong>
+                      <small>Student</small>
+                    </span>
+                  </div>
+
+                  <div className={styles.profileDivider} />
+
+                  <button
+                    type="button"
+                    className={styles.profileMenuItem}
+                    role="menuitem"
+                    disabled
+                    title="Profile page will be connected later"
+                  >
+                    <svg
+                      width="19"
+                      height="19"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M4 21a8 8 0 0 1 16 0" />
+                    </svg>
+                    <span>My Profile</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.profileMenuItem}
+                    role="menuitem"
+                    onClick={() => {
+                      onToggleTheme();
+                      setProfileMenuOpen(false);
+                    }}
+                  >
+                    <Icon name={theme === "dark" ? "sun" : "moon"} size={19} />
+                    <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.profileMenuItem}
+                    role="menuitem"
+                    disabled
+                    title="Settings page will be connected later"
+                  >
+                    <svg
+                      width="19"
+                      height="19"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="3" />
+                      <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21H9.6v-.1A1.7 1.7 0 0 0 8.55 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3V9.6h.1A1.7 1.7 0 0 0 4.6 8.55a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.1A1.7 1.7 0 0 0 15.45 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.2.38.4.65.6 1 .25.35.4.76.4 1.2V13h-.1A1.7 1.7 0 0 0 19.4 15Z" />
+                    </svg>
+                    <span>Settings</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.profileMenuItem}
+                    role="menuitem"
+                    disabled
+                    title="Change password will be connected later"
+                  >
+                    <svg
+                      width="19"
+                      height="19"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="4" y="10" width="16" height="11" rx="2" />
+                      <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+                    </svg>
+                    <span>Change password</span>
+                  </button>
+
+                  <div className={styles.profileDivider} />
+
+                  <button
+                    type="button"
+                    className={`${styles.profileMenuItem} ${styles.signOutItem}`}
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      onSignOut();
+                    }}
+                  >
+                    <svg
+                      width="19"
+                      height="19"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M9 4H4v16h5M9 12h12m-4-4 4 4-4 4" />
+                    </svg>
+                    <span>Sign out</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
@@ -219,7 +515,12 @@ export default function StudentDashboard({
 
           <div className={styles.statsGrid}>
             {summaryCards.map((card) => (
-              <section key={card.title} className={styles.statCard}>
+              <section
+                key={card.title}
+                className={styles.statCard}
+                data-dashboard-search={card.title}
+                tabIndex={-1}
+              >
                 <div className={styles.statHeader}>
                   <h2 className={styles.statLabel}>{card.title}</h2>
                   <span className={styles.statIcon}>
@@ -236,7 +537,11 @@ export default function StudentDashboard({
           </div>
 
           <div className={styles.panelsGrid}>
-            <section className={styles.panel}>
+            <section
+              className={styles.panel}
+              data-dashboard-search="Pending Tasks"
+              tabIndex={-1}
+            >
               <h2 className={styles.panelTitle}>Pending Tasks</h2>
               <div className={styles.emptyState}>
                 <span className={styles.emptyIcon}>
@@ -249,7 +554,11 @@ export default function StudentDashboard({
               </div>
             </section>
 
-            <section className={styles.panel}>
+            <section
+              className={styles.panel}
+              data-dashboard-search="Upcoming Deadlines"
+              tabIndex={-1}
+            >
               <h2 className={styles.panelTitle}>Upcoming Deadlines</h2>
               <div className={styles.emptyState}>
                 <span className={styles.emptyIcon}>
@@ -263,6 +572,82 @@ export default function StudentDashboard({
             </section>
           </div>
         </main>
+      </div>
+
+      <div className={styles.chatWidget}>
+        {chatPanelOpen && (
+          <section
+            className={styles.chatPanel}
+            aria-labelledby="chat-panel-title"
+          >
+            <div className={styles.chatHeader}>
+              <div>
+                <h2 id="chat-panel-title">Supervisor chat</h2>
+                <p>Group conversation</p>
+              </div>
+
+              <button
+                type="button"
+                className={styles.chatCloseButton}
+                onClick={() => setChatPanelOpen(false)}
+                aria-label="Close chat"
+                title="Close chat"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 6 18 18M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+
+            <div className={styles.chatEmptyState}>
+              <Icon name="chat" size={34} />
+
+              <strong>Chat is not connected yet</strong>
+
+              <p>
+                Chat will become available after your group and assigned
+                supervisor are loaded.
+              </p>
+            </div>
+          </section>
+        )}
+
+        <button
+          type="button"
+          className={styles.chatFloatingButton}
+          onClick={() => setChatPanelOpen((previous) => !previous)}
+          aria-label={
+            chatPanelOpen ? "Close supervisor chat" : "Open supervisor chat"
+          }
+          aria-expanded={chatPanelOpen}
+          title="Supervisor chat"
+        >
+          {chatPanelOpen ? (
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6 18 18M18 6 6 18" />
+            </svg>
+          ) : (
+            <Icon name="chat" size={24} />
+          )}
+        </button>
       </div>
     </div>
   );
