@@ -100,6 +100,7 @@ function App() {
     return (
       <StudentDashboard
         name={profile.name}
+        accessToken={accessToken}
         theme={theme}
         onToggleTheme={() =>
           setTheme((previous) => (previous === "dark" ? "light" : "dark"))
