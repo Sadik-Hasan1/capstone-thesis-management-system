@@ -8,6 +8,7 @@ import {
   GroupApiError,
   joinGroup,
   leaveGroup,
+  updateGroupName,
 } from "./lib/groups";
 
 type StudentDashboardProps = {
@@ -189,6 +190,7 @@ function MyGroupCard({
     setOutcome(null);
     setAttempt((previous) => previous + 1);
   }
+
   async function confirmLeaveGroup() {
     if (isLeavingGroup) return;
 
@@ -387,6 +389,10 @@ function MyGroupPage({
 }) {
   const [outcome, setOutcome] = useState<GroupLoadResult | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [isEditingGroupName, setIsEditingGroupName] = useState(false);
+  const [editedGroupName, setEditedGroupName] = useState("");
+  const [isSavingGroupName, setIsSavingGroupName] = useState(false);
+  const [groupNameError, setGroupNameError] = useState("");
 
   const result = outcome?.accessToken === accessToken ? outcome : null;
   const isLoading = result === null;
@@ -423,7 +429,30 @@ function MyGroupPage({
     setOutcome(null);
     setAttempt((previous) => previous + 1);
   }
+  async function handleSaveGroupName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
+    if (isSavingGroupName) return;
+
+    setIsSavingGroupName(true);
+    setGroupNameError("");
+
+    try {
+      await updateGroupName(accessToken, editedGroupName);
+
+      setIsEditingGroupName(false);
+      setOutcome(null);
+      setAttempt((previous) => previous + 1);
+    } catch (error) {
+      setGroupNameError(
+        error instanceof GroupApiError
+          ? error.message
+          : "Unable to update the group name. Please try again.",
+      );
+    } finally {
+      setIsSavingGroupName(false);
+    }
+  }
   if (isLoading) {
     return (
       <>
@@ -504,9 +533,77 @@ function MyGroupPage({
         <section className={styles.panel}>
           <h2 className={styles.panelTitle}>Group Overview</h2>
 
-          <p className={styles.groupName}>
-            {group.name?.trim() || "Unnamed group"}
-          </p>
+          {isEditingGroupName ? (
+            <form
+              className={styles.groupNameForm}
+              onSubmit={handleSaveGroupName}
+            >
+              <label htmlFor="group-name" className={styles.srOnly}>
+                Group name
+              </label>
+
+              <input
+                id="group-name"
+                type="text"
+                className={styles.groupNameInput}
+                value={editedGroupName}
+                onChange={(event) => setEditedGroupName(event.target.value)}
+                placeholder="Enter group name"
+                maxLength={80}
+                disabled={isSavingGroupName}
+                required
+                autoFocus
+              />
+
+              <div className={styles.groupNameActions}>
+                <button
+                  type="button"
+                  className={styles.groupNameCancel}
+                  onClick={() => {
+                    setIsEditingGroupName(false);
+                    setGroupNameError("");
+                  }}
+                  disabled={isSavingGroupName}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className={styles.groupNameSave}
+                  disabled={isSavingGroupName}
+                >
+                  {isSavingGroupName ? "Saving…" : "Save"}
+                </button>
+              </div>
+
+              {groupNameError && (
+                <p className={styles.groupError} role="alert">
+                  {groupNameError}
+                </p>
+              )}
+            </form>
+          ) : (
+            <div className={styles.groupNameRow}>
+              <p className={styles.groupName}>
+                {group.name?.trim() || "Unnamed group"}
+              </p>
+
+              {!group.is_locked && (
+                <button
+                  type="button"
+                  className={styles.editGroupNameButton}
+                  onClick={() => {
+                    setEditedGroupName(group.name?.trim() || "");
+                    setGroupNameError("");
+                    setIsEditingGroupName(true);
+                  }}
+                >
+                  Edit name
+                </button>
+              )}
+            </div>
+          )}
 
           <div className={styles.groupDetailsList}>
             <div>

@@ -440,3 +440,77 @@ export async function leaveGroup(accessToken: string): Promise<void> {
     throw new GroupApiError(message, response.status);
   }
 }
+function updateGroupNameEndpoint(): string {
+  const configuredUrl: unknown = import.meta.env.VITE_API_BASE_URL;
+
+  if (typeof configuredUrl !== "string" || !configuredUrl.trim()) {
+    throw new GroupApiError(
+      "The API address is missing. Check VITE_API_BASE_URL.",
+    );
+  }
+
+  const url = new URL(configuredUrl.trim());
+
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}/groups/name`;
+
+  return url.toString();
+}
+
+export async function updateGroupName(
+  accessToken: string,
+  name: string,
+): Promise<void> {
+  const cleanName = name.trim();
+
+  if (!accessToken.trim()) {
+    throw new GroupApiError("Please sign in to update your group.", 401);
+  }
+
+  if (!cleanName) {
+    throw new GroupApiError("Enter a group name.");
+  }
+
+  let response: Response;
+
+  try {
+    response = await fetch(updateGroupNameEndpoint(), {
+      method: "PATCH",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ name: cleanName }),
+    });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new GroupApiError(
+        "Could not connect to the server. Check your connection and try again.",
+      );
+    }
+
+    throw new GroupApiError(
+      "Unable to update the group name. Please try again.",
+    );
+  }
+
+  if (!response.ok) {
+    let message = "Unable to update the group name. Please try again.";
+
+    try {
+      const data: unknown = await response.json();
+
+      if (
+        isRecord(data) &&
+        typeof data.detail === "string" &&
+        data.detail.trim()
+      ) {
+        message = data.detail.trim();
+      }
+    } catch {
+      // Keep the fallback message.
+    }
+
+    throw new GroupApiError(message, response.status);
+  }
+}
