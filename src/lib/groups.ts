@@ -1,0 +1,183 @@
+export type GroupMember = {
+  id: number;
+  name: string;
+  email: string;
+};
+
+export type MyGroup = {
+  id: number;
+  name: string | null;
+  join_code: string;
+  leader_id: number;
+  is_locked: boolean;
+  members: GroupMember[];
+};
+
+export class GroupApiError extends Error {
+  readonly status: number | null;
+
+  constructor(message: string, status: number | null = null) {
+    super(message);
+    this.name = "GroupApiError";
+    this.status = status;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isMember(value: unknown): value is GroupMember {
+  return (
+    isRecord(value) &&
+    typeof value.id === "number" &&
+    Number.isSafeInteger(value.id) &&
+    typeof value.name === "string" &&
+    typeof value.email === "string"
+  );
+}
+
+function isMyGroup(value: unknown): value is MyGroup {
+  return (
+    isRecord(value) &&
+    typeof value.id === "number" &&
+    Number.isSafeInteger(value.id) &&
+    (value.name === null || typeof value.name === "string") &&
+    typeof value.join_code === "string" &&
+    typeof value.leader_id === "number" &&
+    Number.isSafeInteger(value.leader_id) &&
+    typeof value.is_locked === "boolean" &&
+    Array.isArray(value.members) &&
+    value.members.every(isMember)
+  );
+}
+
+function groupEndpoint(): string {
+  const configuredUrl: unknown = import.meta.env.VITE_API_BASE_URL;
+
+  if (typeof configuredUrl !== "string" || !configuredUrl.trim()) {
+    throw new GroupApiError(
+      "The API address is missing. Check VITE_API_BASE_URL.",
+    );
+  }
+
+  let url: URL;
+  try {
+    url = new URL(configuredUrl.trim());
+  } catch {
+    throw new GroupApiError(
+      "The API address is invalid. Check VITE_API_BASE_URL.",
+    );
+  }
+
+  if (
+    !["https:", "http:"].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  ) {
+    throw new GroupApiError(
+      "The API address is invalid. Check VITE_API_BASE_URL.",
+    );
+  }
+
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}/groups/me`;
+  return url.toString();
+}
+
+export async function getMyGroup(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<MyGroup> {
+  if (signal?.aborted) {
+    throw new DOMException("Request cancelled.", "AbortError");
+  }
+  if (!accessToken.trim()) {
+    throw new GroupApiError("Please sign in to view your group.", 401);
+  }
+
+  const endpoint = groupEndpoint();
+  const controller = new AbortController();
+  const cancelRequest = () => controller.abort();
+  signal?.addEventListener("abort", cancelRequest, { once: true });
+
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, 30_000);
+
+  try {
+    const response = await fetch(endpoint, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+
+    const text = await response.text();
+    let data: unknown = null;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      // A proxy/server may return an HTML error instead of JSON.
+    }
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new GroupApiError(
+          "Your session is not valid. Please sign in again.",
+          401,
+        );
+      }
+      if (response.status >= 500) {
+        throw new GroupApiError(
+          "The server could not load your group. Please try again.",
+          response.status,
+        );
+      }
+
+      const detail =
+        isRecord(data) && typeof data.detail === "string"
+          ? data.detail.trim()
+          : "";
+
+      // No-group errors are not documented yet. Never treat every 404 as an empty group.
+      throw new GroupApiError(
+        detail || "Unable to load your group. Please try again.",
+        response.status,
+      );
+    }
+
+    if (!isMyGroup(data)) {
+      throw new GroupApiError(
+        "The server returned an unexpected group response. Please try again.",
+      );
+    }
+
+    return data;
+  } catch (error) {
+    if (signal?.aborted) {
+      throw new DOMException("Request cancelled.", "AbortError");
+    }
+    if (timedOut) {
+      throw new GroupApiError(
+        "The server took too long to respond. Please try again.",
+      );
+    }
+    if (error instanceof GroupApiError) throw error;
+    if (error instanceof TypeError) {
+      throw new GroupApiError(
+        "Could not connect to the server. Check your connection and try again.",
+      );
+    }
+    throw new GroupApiError("Unable to load your group. Please try again.");
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", cancelRequest);
+  }
+}
