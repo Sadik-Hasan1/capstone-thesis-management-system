@@ -1141,3 +1141,138 @@
     width: 100%;
   }
 }
+/* My Group details */
+.groupStatusPill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-glass);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.groupDetailsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 20px;
+}
+
+.groupName {
+  margin: 24px 0;
+  color: var(--color-text);
+  font-size: clamp(26px, 3vw, 38px);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.groupDetailsList {
+  display: grid;
+  border-top: 1px solid var(--color-border);
+}
+
+.groupDetailsList > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 14px;
+}
+
+.groupDetailsList span {
+  color: var(--color-muted);
+}
+
+.groupDetailsList strong {
+  color: var(--color-text);
+  text-align: right;
+}
+
+.groupJoinCode {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.08em;
+}
+
+.memberList {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.memberRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-glass);
+}
+
+.memberInitials {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.memberIdentity {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.memberIdentity strong,
+.memberIdentity small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.memberIdentity strong {
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.memberIdentity small {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.leaderBadge {
+  margin-left: auto;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-focus);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 800px) {
+  .groupDetailsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .groupDetailsList > div {
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .groupDetailsList strong {
+    text-align: left;
+  }
+}

@@ -378,7 +378,190 @@ function MyGroupCard({
     </section>
   );
 }
+function MyGroupPage({
+  accessToken,
+  onSignOut,
+  children,
+}: Pick<StudentDashboardProps, "accessToken" | "onSignOut"> & {
+  children: ReactNode;
+}) {
+  const [outcome, setOutcome] = useState<GroupLoadResult | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
+  const result = outcome?.accessToken === accessToken ? outcome : null;
+  const isLoading = result === null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    getMyGroup(accessToken, controller.signal).then(
+      (group) => {
+        if (!controller.signal.aborted) {
+          setOutcome({ status: "success", accessToken, group });
+        }
+      },
+      (error: unknown) => {
+        if (!controller.signal.aborted) {
+          setOutcome({
+            status: "error",
+            accessToken,
+            error:
+              error instanceof GroupApiError
+                ? error
+                : new GroupApiError(
+                    "Unable to load your group. Please try again.",
+                  ),
+          });
+        }
+      },
+    );
+
+    return () => controller.abort();
+  }, [accessToken, attempt]);
+
+  function retry() {
+    setOutcome(null);
+    setAttempt((previous) => previous + 1);
+  }
+
+  if (isLoading) {
+    return (
+      <>
+        <div className={styles.headingRow}>
+          <div>
+            <h1 className={styles.title}>My Group</h1>
+            <p className={styles.subtitle}>Loading your group details…</p>
+          </div>
+        </div>
+
+        <section className={styles.panel} aria-busy="true">
+          <p className={styles.groupLoading} role="status">
+            <span className={styles.groupSpinner} aria-hidden="true" />
+            Loading your group…
+          </p>
+        </section>
+      </>
+    );
+  }
+
+  if (result?.status === "error") {
+    if (result.error.status === 404) {
+      return <>{children}</>;
+    }
+
+    return (
+      <>
+        <div className={styles.headingRow}>
+          <div>
+            <h1 className={styles.title}>My Group</h1>
+            <p className={styles.subtitle}>
+              We could not load your group details.
+            </p>
+          </div>
+        </div>
+
+        <section className={styles.panel}>
+          <p className={styles.groupError} role="alert">
+            {result.error.message}
+          </p>
+
+          <button
+            type="button"
+            className={styles.groupRetryButton}
+            onClick={result.error.status === 401 ? onSignOut : retry}
+          >
+            {result.error.status === 401 ? "Back to sign in" : "Retry"}
+          </button>
+        </section>
+      </>
+    );
+  }
+
+  const group = result?.group;
+
+  if (!group) {
+    return null;
+  }
+
+  const leader = group.members.find((member) => member.id === group.leader_id);
+
+  return (
+    <>
+      <div className={styles.headingRow}>
+        <div>
+          <h1 className={styles.title}>My Group</h1>
+          <p className={styles.subtitle}>
+            Manage your capstone or thesis team.
+          </p>
+        </div>
+
+        <span className={styles.groupStatusPill}>
+          {group.is_locked ? "Locked" : "Open for members"}
+        </span>
+      </div>
+
+      <div className={styles.groupDetailsGrid}>
+        <section className={styles.panel}>
+          <h2 className={styles.panelTitle}>Group Overview</h2>
+
+          <p className={styles.groupName}>
+            {group.name?.trim() || "Unnamed group"}
+          </p>
+
+          <div className={styles.groupDetailsList}>
+            <div>
+              <span>Group ID</span>
+              <strong>#{group.id}</strong>
+            </div>
+
+            <div>
+              <span>Group leader</span>
+              <strong>{leader?.name || "Not available"}</strong>
+            </div>
+
+            <div>
+              <span>Join code</span>
+              <strong className={styles.groupJoinCode}>
+                {group.join_code}
+              </strong>
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.panel}>
+          <h2 className={styles.panelTitle}>
+            Members ({group.members.length})
+          </h2>
+
+          <div className={styles.memberList}>
+            {group.members.map((member) => (
+              <div className={styles.memberRow} key={member.id}>
+                <span className={styles.memberInitials}>
+                  {member.name
+                    .split(/\s+/)
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((part) => part[0])
+                    .join("")
+                    .toUpperCase()}
+                </span>
+
+                <span className={styles.memberIdentity}>
+                  <strong>{member.name}</strong>
+                  <small>{member.email}</small>
+                </span>
+
+                {member.id === group.leader_id && (
+                  <span className={styles.leaderBadge}>Leader</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}
 const summaryCards: { title: string; icon: IconName }[] = [
   { title: "Supervisor", icon: "supervisor" },
   { title: "Proposal Status", icon: "proposal" },
@@ -806,7 +989,11 @@ export default function StudentDashboard({
 
         <main className={styles.content}>
           {activePage === "my-group" ? (
-            <>
+            <MyGroupPage
+              key={groupRefreshKey}
+              accessToken={accessToken}
+              onSignOut={onSignOut}
+            >
               <div className={styles.headingRow}>
                 <div>
                   <h1 className={styles.title}>My Group</h1>
@@ -907,7 +1094,7 @@ export default function StudentDashboard({
                   </div>
                 </section>
               </div>
-            </>
+            </MyGroupPage>
           ) : (
             <>
               <div className={styles.headingRow}>
