@@ -8,6 +8,7 @@ import {
   GroupApiError,
   joinGroup,
   leaveGroup,
+  lockGroup,
   regenerateJoinCode,
   updateGroupName,
 } from "./lib/groups";
@@ -398,7 +399,9 @@ function MyGroupPage({
     useState(false);
   const [isRegeneratingCode, setIsRegeneratingCode] = useState(false);
   const [regenerateCodeError, setRegenerateCodeError] = useState("");
-
+  const [isLockGroupModalOpen, setIsLockGroupModalOpen] = useState(false);
+  const [isLockingGroup, setIsLockingGroup] = useState(false);
+  const [lockGroupError, setLockGroupError] = useState("");
   const result = outcome?.accessToken === accessToken ? outcome : null;
   const isLoading = result === null;
 
@@ -478,6 +481,28 @@ function MyGroupPage({
       );
     } finally {
       setIsRegeneratingCode(false);
+    }
+  }
+  async function confirmLockGroup() {
+    if (isLockingGroup) return;
+
+    setIsLockingGroup(true);
+    setLockGroupError("");
+
+    try {
+      await lockGroup(accessToken);
+
+      setIsLockGroupModalOpen(false);
+      setOutcome(null);
+      setAttempt((previous) => previous + 1);
+    } catch (error) {
+      setLockGroupError(
+        error instanceof GroupApiError
+          ? error.message
+          : "Unable to lock the group. Please try again.",
+      );
+    } finally {
+      setIsLockingGroup(false);
     }
   }
   if (isLoading) {
@@ -666,6 +691,21 @@ function MyGroupPage({
               </div>
             </div>
           </div>
+
+          {!group.is_locked && (
+            <div className={styles.groupLockActions}>
+              <button
+                type="button"
+                className={styles.lockGroupButton}
+                onClick={() => {
+                  setLockGroupError("");
+                  setIsLockGroupModalOpen(true);
+                }}
+              >
+                Lock group
+              </button>
+            </div>
+          )}
         </section>
 
         <section className={styles.panel}>
@@ -754,6 +794,66 @@ function MyGroupPage({
                 disabled={isRegeneratingCode}
               >
                 {isRegeneratingCode ? "Generating…" : "Generate new code"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {isLockGroupModalOpen && (
+        <div
+          className={styles.modalBackdrop}
+          role="presentation"
+          onMouseDown={() => {
+            if (!isLockingGroup) {
+              setIsLockGroupModalOpen(false);
+              setLockGroupError("");
+            }
+          }}
+        >
+          <section
+            className={styles.confirmModal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lock-group-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className={styles.modalIcon} aria-hidden="true">
+              !
+            </div>
+
+            <h2 id="lock-group-title">Lock this group?</h2>
+
+            <p>
+              Members will no longer be able to join or leave this group after
+              it is locked.
+            </p>
+
+            {lockGroupError && (
+              <p className={styles.modalError} role="alert">
+                {lockGroupError}
+              </p>
+            )}
+
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={styles.modalCancelButton}
+                onClick={() => {
+                  setIsLockGroupModalOpen(false);
+                  setLockGroupError("");
+                }}
+                disabled={isLockingGroup}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className={styles.lockGroupConfirmButton}
+                onClick={confirmLockGroup}
+                disabled={isLockingGroup}
+              >
+                {isLockingGroup ? "Locking…" : "Confirm lock group"}
               </button>
             </div>
           </section>
