@@ -1370,3 +1370,32 @@
     flex: 1;
   }
 }
+/* Join-code actions */
+.joinCodeActions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.regenerateCodeButton {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.regenerateCodeButton:hover {
+  background: var(--color-glass);
+}
+
+@media (max-width: 520px) {
+  .joinCodeActions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}

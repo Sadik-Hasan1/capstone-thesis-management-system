@@ -8,6 +8,7 @@ import {
   GroupApiError,
   joinGroup,
   leaveGroup,
+  regenerateJoinCode,
   updateGroupName,
 } from "./lib/groups";
 
@@ -393,6 +394,10 @@ function MyGroupPage({
   const [editedGroupName, setEditedGroupName] = useState("");
   const [isSavingGroupName, setIsSavingGroupName] = useState(false);
   const [groupNameError, setGroupNameError] = useState("");
+  const [isRegenerateCodeModalOpen, setIsRegenerateCodeModalOpen] =
+    useState(false);
+  const [isRegeneratingCode, setIsRegeneratingCode] = useState(false);
+  const [regenerateCodeError, setRegenerateCodeError] = useState("");
 
   const result = outcome?.accessToken === accessToken ? outcome : null;
   const isLoading = result === null;
@@ -451,6 +456,28 @@ function MyGroupPage({
       );
     } finally {
       setIsSavingGroupName(false);
+    }
+  }
+  async function confirmRegenerateJoinCode() {
+    if (isRegeneratingCode) return;
+
+    setIsRegeneratingCode(true);
+    setRegenerateCodeError("");
+
+    try {
+      await regenerateJoinCode(accessToken);
+
+      setIsRegenerateCodeModalOpen(false);
+      setOutcome(null);
+      setAttempt((previous) => previous + 1);
+    } catch (error) {
+      setRegenerateCodeError(
+        error instanceof GroupApiError
+          ? error.message
+          : "Unable to generate a new join code. Please try again.",
+      );
+    } finally {
+      setIsRegeneratingCode(false);
     }
   }
   if (isLoading) {
@@ -618,9 +645,25 @@ function MyGroupPage({
 
             <div>
               <span>Join code</span>
-              <strong className={styles.groupJoinCode}>
-                {group.join_code}
-              </strong>
+
+              <div className={styles.joinCodeActions}>
+                <strong className={styles.groupJoinCode}>
+                  {group.join_code}
+                </strong>
+
+                {!group.is_locked && (
+                  <button
+                    type="button"
+                    className={styles.regenerateCodeButton}
+                    onClick={() => {
+                      setRegenerateCodeError("");
+                      setIsRegenerateCodeModalOpen(true);
+                    }}
+                  >
+                    New code
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </section>
@@ -656,6 +699,66 @@ function MyGroupPage({
           </div>
         </section>
       </div>
+      {isRegenerateCodeModalOpen && (
+        <div
+          className={styles.modalBackdrop}
+          role="presentation"
+          onMouseDown={() => {
+            if (!isRegeneratingCode) {
+              setIsRegenerateCodeModalOpen(false);
+              setRegenerateCodeError("");
+            }
+          }}
+        >
+          <section
+            className={styles.confirmModal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="regenerate-code-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className={styles.modalIcon} aria-hidden="true">
+              !
+            </div>
+
+            <h2 id="regenerate-code-title">Generate a new join code?</h2>
+
+            <p>
+              Your current join code will stop working immediately. Share the
+              new code only with teammates you want to invite.
+            </p>
+
+            {regenerateCodeError && (
+              <p className={styles.modalError} role="alert">
+                {regenerateCodeError}
+              </p>
+            )}
+
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={styles.modalCancelButton}
+                onClick={() => {
+                  setIsRegenerateCodeModalOpen(false);
+                  setRegenerateCodeError("");
+                }}
+                disabled={isRegeneratingCode}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className={styles.modalConfirmButton}
+                onClick={confirmRegenerateJoinCode}
+                disabled={isRegeneratingCode}
+              >
+                {isRegeneratingCode ? "Generating…" : "Generate new code"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   );
 }

@@ -514,3 +514,66 @@ export async function updateGroupName(
     throw new GroupApiError(message, response.status);
   }
 }
+function regenerateJoinCodeEndpoint(): string {
+  const configuredUrl: unknown = import.meta.env.VITE_API_BASE_URL;
+
+  if (typeof configuredUrl !== "string" || !configuredUrl.trim()) {
+    throw new GroupApiError(
+      "The API address is missing. Check VITE_API_BASE_URL.",
+    );
+  }
+
+  const url = new URL(configuredUrl.trim());
+
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}/groups/regenerate-code`;
+
+  return url.toString();
+}
+
+export async function regenerateJoinCode(accessToken: string): Promise<void> {
+  if (!accessToken.trim()) {
+    throw new GroupApiError("Please sign in to update the join code.", 401);
+  }
+
+  let response: Response;
+
+  try {
+    response = await fetch(regenerateJoinCodeEndpoint(), {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new GroupApiError(
+        "Could not connect to the server. Check your connection and try again.",
+      );
+    }
+
+    throw new GroupApiError(
+      "Unable to generate a new join code. Please try again.",
+    );
+  }
+
+  if (!response.ok) {
+    let message = "Unable to generate a new join code. Please try again.";
+
+    try {
+      const data: unknown = await response.json();
+
+      if (
+        isRecord(data) &&
+        typeof data.detail === "string" &&
+        data.detail.trim()
+      ) {
+        message = data.detail.trim();
+      }
+    } catch {
+      // Keep the fallback message.
+    }
+
+    throw new GroupApiError(message, response.status);
+  }
+}
