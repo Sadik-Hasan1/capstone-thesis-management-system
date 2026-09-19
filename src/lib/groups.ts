@@ -197,3 +197,73 @@ export async function getMyGroup(
     signal?.removeEventListener("abort", cancelRequest);
   }
 }
+
+function createGroupEndpoint(): string {
+  const configuredUrl: unknown = import.meta.env.VITE_API_BASE_URL;
+
+  if (typeof configuredUrl !== "string" || !configuredUrl.trim()) {
+    throw new GroupApiError(
+      "The API address is missing. Check VITE_API_BASE_URL.",
+    );
+  }
+
+  let url: URL;
+
+  try {
+    url = new URL(configuredUrl.trim());
+  } catch {
+    throw new GroupApiError(
+      "The API address is invalid. Check VITE_API_BASE_URL.",
+    );
+  }
+
+  if (
+    !["https:", "http:"].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  ) {
+    throw new GroupApiError(
+      "The API address is invalid. Check VITE_API_BASE_URL.",
+    );
+  }
+
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}/groups/create`;
+
+  return url.toString();
+}
+
+export async function createGroup(accessToken: string): Promise<void> {
+  if (!accessToken.trim()) {
+    throw new GroupApiError("Please sign in to create a group.", 401);
+  }
+
+  const response = await fetch(createGroupEndpoint(), {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    let message = "Unable to create group. Please try again.";
+
+    try {
+      const data: unknown = await response.json();
+
+      if (
+        isRecord(data) &&
+        typeof data.detail === "string" &&
+        data.detail.trim()
+      ) {
+        message = data.detail.trim();
+      }
+    } catch {
+      // Keep the fallback message.
+    }
+
+    throw new GroupApiError(message, response.status);
+  }
+}
