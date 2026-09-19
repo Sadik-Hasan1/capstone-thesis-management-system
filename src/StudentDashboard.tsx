@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
+import { getMyGroup, GroupApiError } from "./lib/groups";
+import type { MyGroup } from "./lib/groups";
 import styles from "./StudentDashboard.module.css";
 
 type StudentDashboardProps = {
   name: string;
+  accessToken: string;
   theme: "light" | "dark";
   onToggleTheme: () => void;
   onSignOut: () => void;
@@ -129,8 +132,142 @@ function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   );
 }
 
+type GroupLoadResult =
+  | { status: "success"; accessToken: string; group: MyGroup }
+  | { status: "error"; accessToken: string; error: GroupApiError };
+
+function MyGroupCard({
+  accessToken,
+  onSignOut,
+}: Pick<StudentDashboardProps, "accessToken" | "onSignOut">) {
+  const [outcome, setOutcome] = useState<GroupLoadResult | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  // A changed session must not display the previous session's group.
+  const result = outcome?.accessToken === accessToken ? outcome : null;
+  const isLoading = result === null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    getMyGroup(accessToken, controller.signal).then(
+      (group) => {
+        if (!controller.signal.aborted) {
+          setOutcome({ status: "success", accessToken, group });
+        }
+      },
+      (error: unknown) => {
+        if (!controller.signal.aborted) {
+          setOutcome({
+            status: "error",
+            accessToken,
+            error:
+              error instanceof GroupApiError
+                ? error
+                : new GroupApiError(
+                    "Unable to load your group. Please try again.",
+                  ),
+          });
+        }
+      },
+    );
+
+    return () => controller.abort();
+  }, [accessToken, attempt]);
+
+  function retry() {
+    if (isLoading) return;
+    setOutcome(null);
+    setAttempt((previous) => previous + 1);
+  }
+
+  return (
+    <section
+      className={styles.statCard}
+      data-dashboard-search="My Group"
+      tabIndex={-1}
+      aria-labelledby="my-group-heading"
+      aria-busy={isLoading}
+    >
+      <div className={styles.statHeader}>
+        <h2 id="my-group-heading" className={styles.statLabel}>
+          My Group
+        </h2>
+        <span className={styles.statIcon}>
+          <Icon name="group" />
+        </span>
+      </div>
+
+      {isLoading && (
+        <p className={styles.groupLoading} role="status">
+          <span className={styles.groupSpinner} aria-hidden="true" />
+          Loading your group…
+        </p>
+      )}
+
+      {result?.status === "success" && (
+        <div role="status">
+          <p className={styles.statValue}>
+            {result.group.name?.trim() || "Unnamed group"}
+          </p>
+          <p className={styles.statDescription}>
+            {result.group.members.length}{" "}
+            {result.group.members.length === 1 ? "member" : "members"}
+          </p>
+          <div className={styles.groupMeta}>
+            <span>Group #{result.group.id}</span>
+            <span className={styles.groupLockStatus}>
+              {result.group.is_locked ? "Locked" : "Not locked"}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {result?.status === "error" && (
+        <>
+          <p className={styles.statValue}>Unable to load</p>
+          <p className={styles.groupError} role="alert">
+            {result.error.message}
+          </p>
+          {result.error.status !== null && (
+            <p className={styles.groupResponseCode}>
+              HTTP {result.error.status}
+            </p>
+          )}
+          <button
+            type="button"
+            className={styles.groupRetryButton}
+            onClick={result.error.status === 401 ? onSignOut : retry}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              {result.error.status === 401 ? (
+                <path d="m12 5-7 7 7 7M5 12h14" />
+              ) : (
+                <>
+                  <path d="M20 4v6h-6" />
+                  <path d="M20 10a8 8 0 1 0 .1 4" />
+                </>
+              )}
+            </svg>
+            {result.error.status === 401 ? "Back to sign in" : "Retry"}
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
 const summaryCards: { title: string; icon: IconName }[] = [
-  { title: "My Group", icon: "group" },
   { title: "Supervisor", icon: "supervisor" },
   { title: "Proposal Status", icon: "proposal" },
   { title: "Overall Progress", icon: "progress" },
@@ -138,12 +275,16 @@ const summaryCards: { title: string; icon: IconName }[] = [
 
 export default function StudentDashboard({
   name,
+  accessToken,
   theme,
   onToggleTheme,
   onSignOut,
 }: StudentDashboardProps) {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [chatPanelOpen, setChatPanelOpen] = useState(false);
+  const [activePage, setActivePage] = useState<"dashboard" | "my-group">(
+    "dashboard",
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [searchMessage, setSearchMessage] = useState("");
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -228,16 +369,21 @@ export default function StudentDashboard({
           </div>
 
           <nav className={styles.navigation} aria-label="Student navigation">
-            <span className={styles.navItem} aria-current="page">
+            <button
+              type="button"
+              className={styles.navItem}
+              onClick={() => setActivePage("dashboard")}
+              aria-current={activePage === "dashboard" ? "page" : undefined}
+            >
               <Icon name="dashboard" size={18} />
               <span>Dashboard</span>
-            </span>
+            </button>
 
             <button
               type="button"
               className={styles.navItem}
-              disabled
-              title="My Group page will be connected next"
+              onClick={() => setActivePage("my-group")}
+              aria-current={activePage === "my-group" ? "page" : undefined}
             >
               <Icon name="group" size={18} />
               <span>My Group</span>
@@ -495,82 +641,146 @@ export default function StudentDashboard({
         </header>
 
         <main className={styles.content}>
-          <div className={styles.headingRow}>
-            <div>
-              <h1 className={styles.title}>Welcome back, {firstName}!</h1>
-              <p className={styles.subtitle}>
-                Track your group, proposal, and thesis progress.
-              </p>
-            </div>
+          {activePage === "my-group" ? (
+            <>
+              <div className={styles.headingRow}>
+                <div>
+                  <h1 className={styles.title}>My Group</h1>
+                  <p className={styles.subtitle}>
+                    Create a new group or join an existing group.
+                  </p>
+                </div>
+              </div>
 
-            <div className={styles.semester}>
-              <span className={styles.semesterLabel}>Semester</span>
-              <span className={styles.semesterValue}>—</span>
-            </div>
-          </div>
+              <div className={styles.panelsGrid}>
+                <section className={styles.panel}>
+                  <h2 className={styles.panelTitle}>Create Group</h2>
 
-          <p className={styles.previewNotice}>
-            Layout preview — dashboard data is not connected yet.
-          </p>
+                  <div className={styles.emptyState}>
+                    <span className={styles.emptyIcon}>
+                      <Icon name="group" size={36} />
+                    </span>
 
-          <div className={styles.statsGrid}>
-            {summaryCards.map((card) => (
-              <section
-                key={card.title}
-                className={styles.statCard}
-                data-dashboard-search={card.title}
-                tabIndex={-1}
-              >
-                <div className={styles.statHeader}>
-                  <h2 className={styles.statLabel}>{card.title}</h2>
-                  <span className={styles.statIcon}>
-                    <Icon name={card.icon} />
-                  </span>
+                    <p className={styles.emptyTitle}>
+                      Create your project group
+                    </p>
+
+                    <p className={styles.emptyDescription}>
+                      Start a new capstone or thesis group and invite your
+                      teammates.
+                    </p>
+
+                    <button type="button" className={styles.searchButton}>
+                      Create Group
+                    </button>
+                  </div>
+                </section>
+
+                <section className={styles.panel}>
+                  <h2 className={styles.panelTitle}>Join Group</h2>
+
+                  <div className={styles.emptyState}>
+                    <span className={styles.emptyIcon}>
+                      <Icon name="group" size={36} />
+                    </span>
+
+                    <p className={styles.emptyTitle}>
+                      Already have a join code?
+                    </p>
+
+                    <p className={styles.emptyDescription}>
+                      Enter your group's join code to become a member.
+                    </p>
+
+                    <button type="button" className={styles.searchButton}>
+                      Join Group
+                    </button>
+                  </div>
+                </section>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className={styles.headingRow}>
+                <div>
+                  <h1 className={styles.title}>Welcome back, {firstName}!</h1>
+                  <p className={styles.subtitle}>
+                    Track your group, proposal, and thesis progress.
+                  </p>
                 </div>
 
-                <p className={styles.statValue}>—</p>
-                <p className={styles.statDescription}>
-                  Data will appear after connection.
-                </p>
-              </section>
-            ))}
-          </div>
-
-          <div className={styles.panelsGrid}>
-            <section
-              className={styles.panel}
-              data-dashboard-search="Pending Tasks"
-              tabIndex={-1}
-            >
-              <h2 className={styles.panelTitle}>Pending Tasks</h2>
-              <div className={styles.emptyState}>
-                <span className={styles.emptyIcon}>
-                  <Icon name="tasks" size={36} />
-                </span>
-                <p className={styles.emptyTitle}>Task preview</p>
-                <p className={styles.emptyDescription}>
-                  Your assigned tasks will appear here.
-                </p>
+                <div className={styles.semester}>
+                  <span className={styles.semesterLabel}>Semester</span>
+                  <span className={styles.semesterValue}>—</span>
+                </div>
               </div>
-            </section>
 
-            <section
-              className={styles.panel}
-              data-dashboard-search="Upcoming Deadlines"
-              tabIndex={-1}
-            >
-              <h2 className={styles.panelTitle}>Upcoming Deadlines</h2>
-              <div className={styles.emptyState}>
-                <span className={styles.emptyIcon}>
-                  <Icon name="calendar" size={36} />
-                </span>
-                <p className={styles.emptyTitle}>Deadline preview</p>
-                <p className={styles.emptyDescription}>
-                  Your academic and task deadlines will appear here.
-                </p>
+              <p className={styles.previewNotice}>
+                My Group loads from your account. Other dashboard sections are
+                still previews.
+              </p>
+
+              <div className={styles.statsGrid}>
+                <MyGroupCard accessToken={accessToken} onSignOut={onSignOut} />
+                {summaryCards.map((card) => (
+                  <section
+                    key={card.title}
+                    className={styles.statCard}
+                    data-dashboard-search={card.title}
+                    tabIndex={-1}
+                  >
+                    <div className={styles.statHeader}>
+                      <h2 className={styles.statLabel}>{card.title}</h2>
+                      <span className={styles.statIcon}>
+                        <Icon name={card.icon} />
+                      </span>
+                    </div>
+
+                    <p className={styles.statValue}>—</p>
+                    <p className={styles.statDescription}>
+                      Data will appear after connection.
+                    </p>
+                  </section>
+                ))}
               </div>
-            </section>
-          </div>
+
+              <div className={styles.panelsGrid}>
+                <section
+                  className={styles.panel}
+                  data-dashboard-search="Pending Tasks"
+                  tabIndex={-1}
+                >
+                  <h2 className={styles.panelTitle}>Pending Tasks</h2>
+                  <div className={styles.emptyState}>
+                    <span className={styles.emptyIcon}>
+                      <Icon name="tasks" size={36} />
+                    </span>
+                    <p className={styles.emptyTitle}>Task preview</p>
+                    <p className={styles.emptyDescription}>
+                      Your assigned tasks will appear here.
+                    </p>
+                  </div>
+                </section>
+
+                <section
+                  className={styles.panel}
+                  data-dashboard-search="Upcoming Deadlines"
+                  tabIndex={-1}
+                >
+                  <h2 className={styles.panelTitle}>Upcoming Deadlines</h2>
+                  <div className={styles.emptyState}>
+                    <span className={styles.emptyIcon}>
+                      <Icon name="calendar" size={36} />
+                    </span>
+                    <p className={styles.emptyTitle}>Deadline preview</p>
+                    <p className={styles.emptyDescription}>
+                      Your academic and task deadlines will appear here.
+                    </p>
+                  </div>
+                </section>
+              </div>
+            </>
+          )}
         </main>
       </div>
 
