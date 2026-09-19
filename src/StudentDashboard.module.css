@@ -1034,3 +1034,110 @@
     width: 100%;
   }
 }
+/* Accessible labels: visible to screen readers only */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Compact group action */
+.leaveGroupButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  margin-top: 18px;
+  padding: 0 14px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.08);
+  color: #fca5a5;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.leaveGroupButton:hover {
+  border-color: rgba(248, 113, 113, 0.8);
+  background: rgba(239, 68, 68, 0.15);
+}
+
+.leaveGroupButton:focus-visible {
+  outline: 2px solid #fca5a5;
+  outline-offset: 3px;
+}
+
+/* Join-code input in the My Group card */
+.joinGroupForm {
+  display: flex;
+  align-items: center;
+  width: min(100%, 360px);
+  min-height: 48px;
+  margin-top: 18px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-glass);
+}
+
+.joinGroupForm:focus-within {
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
+}
+
+.joinCodeInput {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.joinCodeInput::placeholder {
+  color: var(--color-muted);
+}
+
+.joinGroupButton {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.joinGroupButton:disabled,
+.leaveGroupButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (max-width: 460px) {
+  .joinGroupForm {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 8px;
+  }
+
+  .joinGroupButton {
+    width: 100%;
+  }
+}

@@ -257,7 +257,7 @@ function MyGroupCard({
             {!result.group.is_locked && (
               <button
                 type="button"
-                className={styles.modalCancelButton}
+                className={styles.leaveGroupButton}
                 onClick={() => setIsLeaveGroupModalOpen(true)}
               >
                 Leave Group
@@ -868,7 +868,7 @@ export default function StudentDashboard({
                     </p>
 
                     <form
-                      className={styles.searchForm}
+                      className={styles.joinGroupForm}
                       onSubmit={handleJoinGroup}
                     >
                       <label
@@ -881,7 +881,7 @@ export default function StudentDashboard({
                       <input
                         id="group-join-code"
                         type="text"
-                        className={styles.searchInput}
+                        className={styles.joinCodeInput}
                         value={joinCode}
                         onChange={(event) => setJoinCode(event.target.value)}
                         placeholder="Enter join code"
@@ -892,7 +892,7 @@ export default function StudentDashboard({
 
                       <button
                         type="submit"
-                        className={styles.searchButton}
+                        className={styles.joinGroupButton}
                         disabled={isJoiningGroup}
                       >
                         {isJoiningGroup ? "Joining..." : "Join Group"}
