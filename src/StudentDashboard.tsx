@@ -225,11 +225,18 @@ function MyGroupCard({
 
       {result?.status === "error" && (
         <>
-          <p className={styles.statValue}>Unable to load</p>
-          <p className={styles.groupError} role="alert">
-            {result.error.message}
+          <p className={styles.statValue}>
+            {result.error.status === 404 ? "No group yet" : "Unable to load"}
           </p>
-          {result.error.status !== null && (
+          <p
+            className={styles.groupError}
+            role={result.error.status === 404 ? "status" : "alert"}
+          >
+            {result.error.status === 404
+              ? "You are not in a group yet. Open My Group to create or join one."
+              : result.error.message}
+          </p>
+          {result.error.status !== null && result.error.status !== 404 && (
             <p className={styles.groupResponseCode}>
               HTTP {result.error.status}
             </p>
