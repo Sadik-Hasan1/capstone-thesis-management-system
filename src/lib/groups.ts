@@ -18,6 +18,7 @@ export class GroupApiError extends Error {
 
   constructor(message: string, status: number | null = null) {
     super(message);
+
     this.name = "GroupApiError";
     this.status = status;
   }
@@ -62,6 +63,7 @@ function groupEndpoint(): string {
   }
 
   let url: URL;
+
   try {
     url = new URL(configuredUrl.trim());
   } catch {
@@ -83,6 +85,7 @@ function groupEndpoint(): string {
   }
 
   url.pathname = `${url.pathname.replace(/\/+$/, "")}/groups/me`;
+
   return url.toString();
 }
 
@@ -93,16 +96,21 @@ export async function getMyGroup(
   if (signal?.aborted) {
     throw new DOMException("Request cancelled.", "AbortError");
   }
+
   if (!accessToken.trim()) {
     throw new GroupApiError("Please sign in to view your group.", 401);
   }
 
   const endpoint = groupEndpoint();
+
   const controller = new AbortController();
+
   const cancelRequest = () => controller.abort();
+
   signal?.addEventListener("abort", cancelRequest, { once: true });
 
   let timedOut = false;
+
   const timeout = setTimeout(() => {
     timedOut = true;
     controller.abort();
@@ -120,7 +128,9 @@ export async function getMyGroup(
     });
 
     const text = await response.text();
+
     let data: unknown = null;
+
     try {
       data = JSON.parse(text);
     } catch {
@@ -134,6 +144,7 @@ export async function getMyGroup(
           401,
         );
       }
+
       if (response.status >= 500) {
         throw new GroupApiError(
           "The server could not load your group. Please try again.",
@@ -164,20 +175,25 @@ export async function getMyGroup(
     if (signal?.aborted) {
       throw new DOMException("Request cancelled.", "AbortError");
     }
+
     if (timedOut) {
       throw new GroupApiError(
         "The server took too long to respond. Please try again.",
       );
     }
+
     if (error instanceof GroupApiError) throw error;
+
     if (error instanceof TypeError) {
       throw new GroupApiError(
         "Could not connect to the server. Check your connection and try again.",
       );
     }
+
     throw new GroupApiError("Unable to load your group. Please try again.");
   } finally {
     clearTimeout(timeout);
+
     signal?.removeEventListener("abort", cancelRequest);
   }
 }
