@@ -7,6 +7,7 @@ import {
   getMyGroup,
   GroupApiError,
   joinGroup,
+  leaveGroup,
 } from "./lib/groups";
 
 type StudentDashboardProps = {
@@ -147,6 +148,9 @@ function MyGroupCard({
 }: Pick<StudentDashboardProps, "accessToken" | "onSignOut">) {
   const [outcome, setOutcome] = useState<GroupLoadResult | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [isLeaveGroupModalOpen, setIsLeaveGroupModalOpen] = useState(false);
+  const [isLeavingGroup, setIsLeavingGroup] = useState(false);
+  const [leaveGroupError, setLeaveGroupError] = useState("");
 
   // A changed session must not display the previous session's group.
   const result = outcome?.accessToken === accessToken ? outcome : null;
@@ -185,7 +189,28 @@ function MyGroupCard({
     setOutcome(null);
     setAttempt((previous) => previous + 1);
   }
+  async function confirmLeaveGroup() {
+    if (isLeavingGroup) return;
 
+    setIsLeavingGroup(true);
+    setLeaveGroupError("");
+
+    try {
+      await leaveGroup(accessToken);
+
+      setIsLeaveGroupModalOpen(false);
+      setOutcome(null);
+      setAttempt((previous) => previous + 1);
+    } catch (error) {
+      setLeaveGroupError(
+        error instanceof GroupApiError
+          ? error.message
+          : "Unable to leave the group. Please try again.",
+      );
+    } finally {
+      setIsLeavingGroup(false);
+    }
+  }
   return (
     <section
       className={styles.statCard}
@@ -211,21 +236,96 @@ function MyGroupCard({
       )}
 
       {result?.status === "success" && (
-        <div role="status">
-          <p className={styles.statValue}>
-            {result.group.name?.trim() || "Unnamed group"}
-          </p>
-          <p className={styles.statDescription}>
-            {result.group.members.length}{" "}
-            {result.group.members.length === 1 ? "member" : "members"}
-          </p>
-          <div className={styles.groupMeta}>
-            <span>Group #{result.group.id}</span>
-            <span className={styles.groupLockStatus}>
-              {result.group.is_locked ? "Locked" : "Not locked"}
-            </span>
+        <>
+          <div role="status">
+            <p className={styles.statValue}>
+              {result.group.name?.trim() || "Unnamed group"}
+            </p>
+
+            <p className={styles.statDescription}>
+              {result.group.members.length}{" "}
+              {result.group.members.length === 1 ? "member" : "members"}
+            </p>
+
+            <div className={styles.groupMeta}>
+              <span>Group #{result.group.id}</span>
+              <span className={styles.groupLockStatus}>
+                {result.group.is_locked ? "Locked" : "Not locked"}
+              </span>
+            </div>
+
+            {!result.group.is_locked && (
+              <button
+                type="button"
+                className={styles.modalCancelButton}
+                onClick={() => setIsLeaveGroupModalOpen(true)}
+              >
+                Leave Group
+              </button>
+            )}
           </div>
-        </div>
+
+          {isLeaveGroupModalOpen && (
+            <div
+              className={styles.modalBackdrop}
+              role="presentation"
+              onMouseDown={() => {
+                if (!isLeavingGroup) {
+                  setIsLeaveGroupModalOpen(false);
+                  setLeaveGroupError("");
+                }
+              }}
+            >
+              <section
+                className={styles.confirmModal}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="leave-group-title"
+                onMouseDown={(event) => event.stopPropagation()}
+              >
+                <div className={styles.modalIcon} aria-hidden="true">
+                  !
+                </div>
+
+                <h2 id="leave-group-title">Leave this group?</h2>
+
+                <p>
+                  You will no longer be a member of this group. This action
+                  cannot be undone from this screen.
+                </p>
+
+                {leaveGroupError && (
+                  <p className={styles.modalError} role="alert">
+                    {leaveGroupError}
+                  </p>
+                )}
+
+                <div className={styles.modalActions}>
+                  <button
+                    type="button"
+                    className={styles.modalCancelButton}
+                    onClick={() => {
+                      setIsLeaveGroupModalOpen(false);
+                      setLeaveGroupError("");
+                    }}
+                    disabled={isLeavingGroup}
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.modalConfirmButton}
+                    onClick={confirmLeaveGroup}
+                    disabled={isLeavingGroup}
+                  >
+                    {isLeavingGroup ? "Leaving..." : "Confirm Leave Group"}
+                  </button>
+                </div>
+              </section>
+            </div>
+          )}
+        </>
       )}
 
       {result?.status === "error" && (
