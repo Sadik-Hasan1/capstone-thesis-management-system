@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { getMyGroup, GroupApiError } from "./lib/groups";
 import type { MyGroup } from "./lib/groups";
 import styles from "./StudentDashboard.module.css";
+import { createGroup, getMyGroup, GroupApiError } from "./lib/groups";
 
 type StudentDashboardProps = {
   name: string;
@@ -292,6 +292,10 @@ export default function StudentDashboard({
   const [activePage, setActivePage] = useState<"dashboard" | "my-group">(
     "dashboard",
   );
+  const [isCreatingGroup, setIsCreatingGroup] = useState(false);
+  const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
+  const [createGroupError, setCreateGroupError] = useState("");
+  const [groupRefreshKey, setGroupRefreshKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchMessage, setSearchMessage] = useState("");
   const profileMenuRef = useRef<HTMLDivElement>(null);
@@ -363,6 +367,28 @@ export default function StudentDashboard({
       .map((part) => part[0])
       .join("")
       .toUpperCase() || "S";
+  async function confirmCreateGroup() {
+    if (isCreatingGroup) return;
+
+    setIsCreatingGroup(true);
+    setCreateGroupError("");
+
+    try {
+      await createGroup(accessToken);
+
+      setGroupRefreshKey((previous) => previous + 1);
+      setIsCreateGroupModalOpen(false);
+      setActivePage("dashboard");
+    } catch (error) {
+      setCreateGroupError(
+        error instanceof GroupApiError
+          ? error.message
+          : "Unable to create group. Please try again.",
+      );
+    } finally {
+      setIsCreatingGroup(false);
+    }
+  }
 
   return (
     <div className={styles.page}>
@@ -677,9 +703,20 @@ export default function StudentDashboard({
                       teammates.
                     </p>
 
-                    <button type="button" className={styles.searchButton}>
-                      Create Group
+                    <button
+                      type="button"
+                      className={styles.searchButton}
+                      onClick={() => setIsCreateGroupModalOpen(true)}
+                      disabled={isCreatingGroup}
+                    >
+                      {isCreatingGroup ? "Creating..." : "Create Group"}
                     </button>
+
+                    {createGroupError && (
+                      <p className={styles.groupError} role="alert">
+                        {createGroupError}
+                      </p>
+                    )}
                   </div>
                 </section>
 
@@ -728,7 +765,11 @@ export default function StudentDashboard({
               </p>
 
               <div className={styles.statsGrid}>
-                <MyGroupCard accessToken={accessToken} onSignOut={onSignOut} />
+                <MyGroupCard
+                  key={groupRefreshKey}
+                  accessToken={accessToken}
+                  onSignOut={onSignOut}
+                />
                 {summaryCards.map((card) => (
                   <section
                     key={card.title}
@@ -787,6 +828,66 @@ export default function StudentDashboard({
                 </section>
               </div>
             </>
+          )}
+          {isCreateGroupModalOpen && (
+            <div
+              className={styles.modalBackdrop}
+              role="presentation"
+              onMouseDown={() => {
+                if (!isCreatingGroup) {
+                  setIsCreateGroupModalOpen(false);
+                  setCreateGroupError("");
+                }
+              }}
+            >
+              <section
+                className={styles.confirmModal}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="create-group-title"
+                onMouseDown={(event) => event.stopPropagation()}
+              >
+                <div className={styles.modalIcon} aria-hidden="true">
+                  !
+                </div>
+
+                <h2 id="create-group-title">Create a new group?</h2>
+
+                <p>
+                  You will become the group leader. A join code will be
+                  generated for your teammates.
+                </p>
+
+                {createGroupError && (
+                  <p className={styles.modalError} role="alert">
+                    {createGroupError}
+                  </p>
+                )}
+
+                <div className={styles.modalActions}>
+                  <button
+                    type="button"
+                    className={styles.modalCancelButton}
+                    onClick={() => {
+                      setIsCreateGroupModalOpen(false);
+                      setCreateGroupError("");
+                    }}
+                    disabled={isCreatingGroup}
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.modalConfirmButton}
+                    onClick={confirmCreateGroup}
+                    disabled={isCreatingGroup}
+                  >
+                    {isCreatingGroup ? "Creating…" : "Confirm Create Group"}
+                  </button>
+                </div>
+              </section>
+            </div>
           )}
         </main>
       </div>
