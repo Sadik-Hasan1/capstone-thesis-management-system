@@ -267,3 +267,95 @@ export async function createGroup(accessToken: string): Promise<void> {
     throw new GroupApiError(message, response.status);
   }
 }
+function joinGroupEndpoint(): string {
+  const configuredUrl: unknown = import.meta.env.VITE_API_BASE_URL;
+
+  if (typeof configuredUrl !== "string" || !configuredUrl.trim()) {
+    throw new GroupApiError(
+      "The API address is missing. Check VITE_API_BASE_URL.",
+    );
+  }
+
+  let url: URL;
+
+  try {
+    url = new URL(configuredUrl.trim());
+  } catch {
+    throw new GroupApiError(
+      "The API address is invalid. Check VITE_API_BASE_URL.",
+    );
+  }
+
+  if (
+    !["https:", "http:"].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  ) {
+    throw new GroupApiError(
+      "The API address is invalid. Check VITE_API_BASE_URL.",
+    );
+  }
+
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}/groups/join`;
+
+  return url.toString();
+}
+
+export async function joinGroup(
+  accessToken: string,
+  joinCode: string,
+): Promise<void> {
+  const cleanJoinCode = joinCode.trim();
+
+  if (!accessToken.trim()) {
+    throw new GroupApiError("Please sign in to join a group.", 401);
+  }
+
+  if (!cleanJoinCode) {
+    throw new GroupApiError("Enter a group join code.");
+  }
+
+  let response: Response;
+
+  try {
+    response = await fetch(joinGroupEndpoint(), {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ join_code: cleanJoinCode }),
+    });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new GroupApiError(
+        "Could not connect to the server. Check your connection and try again.",
+      );
+    }
+
+    throw new GroupApiError("Unable to join the group. Please try again.");
+  }
+
+  if (!response.ok) {
+    let message = "Unable to join the group. Please try again.";
+
+    try {
+      const data: unknown = await response.json();
+
+      if (
+        isRecord(data) &&
+        typeof data.detail === "string" &&
+        data.detail.trim()
+      ) {
+        message = data.detail.trim();
+      }
+    } catch {
+      // Keep the fallback message.
+    }
+
+    throw new GroupApiError(message, response.status);
+  }
+}

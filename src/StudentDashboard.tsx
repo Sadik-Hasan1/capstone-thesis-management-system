@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { MyGroup } from "./lib/groups";
 import styles from "./StudentDashboard.module.css";
-import { createGroup, getMyGroup, GroupApiError } from "./lib/groups";
+import {
+  createGroup,
+  getMyGroup,
+  GroupApiError,
+  joinGroup,
+} from "./lib/groups";
 
 type StudentDashboardProps = {
   name: string;
@@ -295,6 +300,9 @@ export default function StudentDashboard({
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
   const [createGroupError, setCreateGroupError] = useState("");
+  const [joinCode, setJoinCode] = useState("");
+  const [isJoiningGroup, setIsJoiningGroup] = useState(false);
+  const [joinGroupError, setJoinGroupError] = useState("");
   const [groupRefreshKey, setGroupRefreshKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchMessage, setSearchMessage] = useState("");
@@ -389,7 +397,30 @@ export default function StudentDashboard({
       setIsCreatingGroup(false);
     }
   }
+  async function handleJoinGroup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
+    if (isJoiningGroup) return;
+
+    setIsJoiningGroup(true);
+    setJoinGroupError("");
+
+    try {
+      await joinGroup(accessToken, joinCode);
+
+      setJoinCode("");
+      setGroupRefreshKey((previous) => previous + 1);
+      setActivePage("dashboard");
+    } catch (error) {
+      setJoinGroupError(
+        error instanceof GroupApiError
+          ? error.message
+          : "Unable to join the group. Please try again.",
+      );
+    } finally {
+      setIsJoiningGroup(false);
+    }
+  }
   return (
     <div className={styles.page}>
       <div className={styles.container}>
@@ -736,9 +767,43 @@ export default function StudentDashboard({
                       Enter your group's join code to become a member.
                     </p>
 
-                    <button type="button" className={styles.searchButton}>
-                      Join Group
-                    </button>
+                    <form
+                      className={styles.searchForm}
+                      onSubmit={handleJoinGroup}
+                    >
+                      <label
+                        htmlFor="group-join-code"
+                        className={styles.srOnly}
+                      >
+                        Group join code
+                      </label>
+
+                      <input
+                        id="group-join-code"
+                        type="text"
+                        className={styles.searchInput}
+                        value={joinCode}
+                        onChange={(event) => setJoinCode(event.target.value)}
+                        placeholder="Enter join code"
+                        autoComplete="off"
+                        disabled={isJoiningGroup}
+                        required
+                      />
+
+                      <button
+                        type="submit"
+                        className={styles.searchButton}
+                        disabled={isJoiningGroup}
+                      >
+                        {isJoiningGroup ? "Joining..." : "Join Group"}
+                      </button>
+                    </form>
+
+                    {joinGroupError && (
+                      <p className={styles.groupError} role="alert">
+                        {joinGroupError}
+                      </p>
+                    )}
                   </div>
                 </section>
               </div>
