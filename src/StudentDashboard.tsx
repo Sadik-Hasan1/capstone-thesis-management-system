@@ -1765,16 +1765,36 @@ export default function StudentDashboard({
                 <section className={styles.panel}>
                   <h2 className={styles.panelTitle}>Proposal Status</h2>
 
-                  <div className={styles.emptyState}>
-                    <span className={styles.emptyIcon}>
-                      <Icon name="proposal" size={36} />
-                    </span>
+                  <div className={styles.proposalForm}>
+                    <label htmlFor="proposal-title">Proposal title</label>
 
-                    <p className={styles.emptyTitle}>No proposal submitted</p>
+                    <input
+                      id="proposal-title"
+                      type="text"
+                      className={styles.proposalInput}
+                      placeholder="Enter your proposal title"
+                      disabled
+                    />
 
-                    <p className={styles.emptyDescription}>
-                      Your proposal submission status will appear here.
-                    </p>
+                    <label htmlFor="proposal-abstract">Abstract</label>
+
+                    <textarea
+                      id="proposal-abstract"
+                      className={styles.proposalTextarea}
+                      placeholder="Write a short abstract"
+                      rows={5}
+                      disabled
+                    />
+
+                    <label htmlFor="proposal-file">Proposal document</label>
+
+                    <input
+                      id="proposal-file"
+                      type="file"
+                      className={styles.proposalFileInput}
+                      accept=".pdf,.doc,.docx"
+                      disabled
+                    />
 
                     <button
                       type="button"
@@ -1782,8 +1802,13 @@ export default function StudentDashboard({
                       disabled
                       title="Proposal submission will be connected later"
                     >
-                      Submit proposal
+                      Save proposal draft
                     </button>
+
+                    <p className={styles.groupError} role="status">
+                      Proposal submission will be connected after backend
+                      integration.
+                    </p>
                   </div>
                 </section>
 

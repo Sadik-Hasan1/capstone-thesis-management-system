@@ -1715,3 +1715,57 @@
   cursor: not-allowed;
   opacity: 0.45;
 }
+
+.proposalForm {
+  display: grid;
+  gap: 12px;
+  max-width: 620px;
+  margin-top: 18px;
+}
+
+.proposalForm label {
+  color: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  opacity: 0.82;
+}
+
+.proposalInput,
+.proposalTextarea,
+.proposalFileInput {
+  width: 100%;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.28);
+  color: inherit;
+  font: inherit;
+  padding: 12px 14px;
+  box-sizing: border-box;
+}
+
+.proposalInput,
+.proposalTextarea {
+  outline: none;
+}
+
+.proposalTextarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.proposalInput::placeholder,
+.proposalTextarea::placeholder {
+  color: currentColor;
+  opacity: 0.48;
+}
+
+.proposalInput:disabled,
+.proposalTextarea:disabled,
+.proposalFileInput:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.proposalFileInput {
+  padding: 10px;
+}
