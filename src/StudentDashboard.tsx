@@ -1229,6 +1229,7 @@ export default function StudentDashboard({
 }: StudentDashboardProps) {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [researchMenuOpen, setResearchMenuOpen] = useState(false);
   const [chatPanelOpen, setChatPanelOpen] = useState(false);
   const [activePage, setActivePage] = useState<
     "dashboard" | "my-group" | "supervisor" | "proposal"
@@ -1400,26 +1401,57 @@ export default function StudentDashboard({
               <span>Supervisor</span>
             </button>
 
-            <button
-              type="button"
-              className={styles.navItem}
-              onClick={() => setActivePage("proposal")}
-              aria-current={activePage === "proposal" ? "page" : undefined}
-            >
-              <Icon name="research" size={18} />
-              <span>Research</span>
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                aria-hidden="true"
+            <div className={styles.moreMenuWrapper}>
+              <button
+                type="button"
+                className={styles.navItem}
+                onClick={() => setResearchMenuOpen((previous) => !previous)}
+                aria-expanded={researchMenuOpen}
+                aria-haspopup="menu"
               >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </button>
+                <Icon name="research" size={18} />
+                <span>Research</span>
+
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+
+              {researchMenuOpen && (
+                <div className={styles.moreMenu} role="menu">
+                  <button
+                    type="button"
+                    className={styles.moreMenuItem}
+                    role="menuitem"
+                    onClick={() => {
+                      setActivePage("proposal");
+                      setResearchMenuOpen(false);
+                    }}
+                  >
+                    <Icon name="proposal" size={18} />
+                    <span>Proposal</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.moreMenuItem}
+                    role="menuitem"
+                    onClick={() => setResearchMenuOpen(false)}
+                  >
+                    <Icon name="supervisor" size={18} />
+                    <span>Final Thesis</span>
+                  </button>
+                </div>
+              )}
+            </div>
 
             <div className={styles.moreMenuWrapper}>
               <button
@@ -1454,7 +1486,27 @@ export default function StudentDashboard({
                     onClick={() => setMoreMenuOpen(false)}
                   >
                     <Icon name="tasks" size={18} />
-                    <span>Pending Tasks</span>
+                    <span>Tasks</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.moreMenuItem}
+                    role="menuitem"
+                    onClick={() => setMoreMenuOpen(false)}
+                  >
+                    <Icon name="proposal" size={18} />
+                    <span>Evidence Submission</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={styles.moreMenuItem}
+                    role="menuitem"
+                    onClick={() => setMoreMenuOpen(false)}
+                  >
+                    <Icon name="progress" size={18} />
+                    <span>Progress</span>
                   </button>
 
                   <button
@@ -1464,17 +1516,7 @@ export default function StudentDashboard({
                     onClick={() => setMoreMenuOpen(false)}
                   >
                     <Icon name="calendar" size={18} />
-                    <span>Upcoming Deadlines</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className={styles.moreMenuItem}
-                    role="menuitem"
-                    onClick={() => setMoreMenuOpen(false)}
-                  >
-                    <Icon name="chat" size={18} />
-                    <span>Help & Support</span>
+                    <span>Thesis Repository</span>
                   </button>
                 </div>
               )}
