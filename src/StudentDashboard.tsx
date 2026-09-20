@@ -12,6 +12,7 @@ import {
   createGroup,
   getMyGroup,
   GroupApiError,
+  submitSupervisorPreferences,
   joinGroup,
   leaveGroup,
   lockGroup,
@@ -991,6 +992,30 @@ function SupervisorPage({
     const index = selectedSupervisorIds.indexOf(supervisorId);
     return index === -1 ? null : index + 1;
   }
+  const [isSubmittingPreferences, setIsSubmittingPreferences] = useState(false);
+  const [preferencesMessage, setPreferencesMessage] = useState("");
+
+  async function handleSubmitPreferences() {
+    if (selectedSupervisorIds.length !== 3 || isSubmittingPreferences) {
+      return;
+    }
+
+    setIsSubmittingPreferences(true);
+    setPreferencesMessage("");
+
+    try {
+      await submitSupervisorPreferences(accessToken, selectedSupervisorIds);
+      setPreferencesMessage("Supervisor preferences submitted.");
+    } catch (error) {
+      setPreferencesMessage(
+        error instanceof GroupApiError
+          ? error.message
+          : "Unable to submit supervisor preferences.",
+      );
+    } finally {
+      setIsSubmittingPreferences(false);
+    }
+  }
   if (outcome === null) {
     return (
       <>
@@ -1162,6 +1187,28 @@ function SupervisorPage({
               );
             })}
           </div>
+        )}
+        {selectedSupervisorIds.length > 0 && (
+          <p className={styles.researchAreaMessage}>
+            {selectedSupervisorIds.length}/3 supervisors selected
+          </p>
+        )}
+
+        <button
+          type="button"
+          className={styles.searchButton}
+          onClick={() => void handleSubmitPreferences()}
+          disabled={
+            selectedSupervisorIds.length !== 3 || isSubmittingPreferences
+          }
+        >
+          {isSubmittingPreferences ? "Submitting..." : "Submit preferences"}
+        </button>
+
+        {preferencesMessage && (
+          <p className={styles.groupError} role="status">
+            {preferencesMessage}
+          </p>
         )}
       </section>
     </>

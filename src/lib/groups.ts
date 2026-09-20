@@ -638,3 +638,83 @@ export async function lockGroup(accessToken: string): Promise<void> {
     throw new GroupApiError(message, response.status);
   }
 }
+
+function submitSupervisorPreferencesEndpoint(): string {
+  const configuredUrl: unknown = import.meta.env.VITE_API_BASE_URL;
+
+  if (typeof configuredUrl !== "string" || !configuredUrl.trim()) {
+    throw new GroupApiError(
+      "The API address is missing. Check VITE_API_BASE_URL.",
+    );
+  }
+
+  const url = new URL(configuredUrl.trim());
+
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}/groups/supervisor-preferences`;
+
+  return url.toString();
+}
+
+export async function submitSupervisorPreferences(
+  accessToken: string,
+  supervisorIds: number[],
+): Promise<void> {
+  if (!accessToken.trim()) {
+    throw new GroupApiError(
+      "Please sign in to submit supervisor preferences.",
+      401,
+    );
+  }
+
+  const uniqueIds = [...new Set(supervisorIds)];
+
+  if (uniqueIds.length !== 3) {
+    throw new GroupApiError("Please select exactly 3 different supervisors.");
+  }
+
+  let response: Response;
+
+  try {
+    response = await fetch(submitSupervisorPreferencesEndpoint(), {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        supervisor_ids: uniqueIds,
+      }),
+    });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new GroupApiError(
+        "Could not connect to the server. Check your connection and try again.",
+      );
+    }
+
+    throw new GroupApiError(
+      "Unable to submit supervisor preferences. Please try again.",
+    );
+  }
+
+  if (!response.ok) {
+    let message = "Unable to submit supervisor preferences. Please try again.";
+
+    try {
+      const data: unknown = await response.json();
+
+      if (
+        isRecord(data) &&
+        typeof data.detail === "string" &&
+        data.detail.trim()
+      ) {
+        message = data.detail.trim();
+      }
+    } catch {
+      // Keep the fallback message.
+    }
+
+    throw new GroupApiError(message, response.status);
+  }
+}
