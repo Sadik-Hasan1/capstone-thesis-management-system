@@ -1808,3 +1808,33 @@
   background: rgba(124, 58, 237, 0.14);
   color: #7c3aed;
 }
+
+.notificationWrapper {
+  position: relative;
+}
+
+.notificationMenu {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 40;
+  width: 260px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--panel-background);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
+  backdrop-filter: blur(18px);
+}
+
+.notificationMenu h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.notificationMenu p {
+  margin: 0;
+  color: inherit;
+  opacity: 0.65;
+  font-size: 0.86rem;
+}

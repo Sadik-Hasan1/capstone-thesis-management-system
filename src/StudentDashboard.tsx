@@ -1230,6 +1230,7 @@ export default function StudentDashboard({
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [researchMenuOpen, setResearchMenuOpen] = useState(false);
+  const [notificationOpen, setNotificationOpen] = useState(false);
   const [chatPanelOpen, setChatPanelOpen] = useState(false);
   const [activePage, setActivePage] = useState<
     "dashboard" | "my-group" | "supervisor" | "proposal"
@@ -1271,6 +1272,35 @@ export default function StudentDashboard({
       document.removeEventListener("keydown", handleEscape);
     };
   }, [profileMenuOpen]);
+  useEffect(() => {
+    if (!moreMenuOpen && !researchMenuOpen && !notificationOpen) return;
+
+    function handleMenuOutsideClick(event: PointerEvent) {
+      const target = event.target as HTMLElement;
+
+      if (!target.closest(`.${styles.moreMenuWrapper}`)) {
+        setMoreMenuOpen(false);
+        setNotificationOpen(false);
+        setResearchMenuOpen(false);
+      }
+    }
+
+    function handleMenuEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMoreMenuOpen(false);
+        setNotificationOpen(false);
+        setResearchMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handleMenuOutsideClick);
+    document.addEventListener("keydown", handleMenuEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleMenuOutsideClick);
+      document.removeEventListener("keydown", handleMenuEscape);
+    };
+  }, [moreMenuOpen, researchMenuOpen, notificationOpen]);
   function handleDashboardSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -1562,21 +1592,33 @@ export default function StudentDashboard({
             )}
           </form>
           <div className={styles.actions}>
-            <button
-              type="button"
-              className={`${styles.iconButton} ${styles.notificationButton}`}
-              aria-label="Open notifications"
-              title="Notifications"
-            >
-              <Icon name="bell" size={20} />
-
-              <span
-                className={styles.notificationBadge}
-                aria-label="No new notifications"
+            <div className={styles.notificationWrapper}>
+              <button
+                type="button"
+                className={`${styles.iconButton} ${styles.notificationButton}`}
+                onClick={() => setNotificationOpen((previous) => !previous)}
+                aria-label="Open notifications"
+                aria-haspopup="menu"
+                aria-expanded={notificationOpen}
+                title="Notifications"
               >
-                0
-              </span>
-            </button>
+                <Icon name="bell" size={20} />
+
+                <span
+                  className={styles.notificationBadge}
+                  aria-label="No new notifications"
+                >
+                  0
+                </span>
+              </button>
+
+              {notificationOpen && (
+                <div className={styles.notificationMenu} role="menu">
+                  <h3>Notifications</h3>
+                  <p>No new notifications</p>
+                </div>
+              )}
+            </div>
 
             <div className={styles.profileMenuWrapper} ref={profileMenuRef}>
               <button
