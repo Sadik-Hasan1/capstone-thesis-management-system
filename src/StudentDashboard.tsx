@@ -913,6 +913,9 @@ function SupervisorPage({
   const [outcome, setOutcome] = useState<SupervisorLoadResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [selectedResearchArea, setSelectedResearchArea] = useState("All areas");
+  const [selectedSupervisorIds, setSelectedSupervisorIds] = useState<number[]>(
+    [],
+  );
   const [isSavingResearchArea, setIsSavingResearchArea] = useState(false);
   const [researchAreaMessage, setResearchAreaMessage] = useState("");
 
@@ -970,7 +973,24 @@ function SupervisorPage({
       setIsSavingResearchArea(false);
     }
   }
+  function toggleSupervisorSelection(supervisorId: number) {
+    setSelectedSupervisorIds((previous) => {
+      if (previous.includes(supervisorId)) {
+        return previous.filter((id) => id !== supervisorId);
+      }
 
+      if (previous.length >= 3) {
+        return previous;
+      }
+
+      return [...previous, supervisorId];
+    });
+  }
+
+  function getSupervisorRank(supervisorId: number): number | null {
+    const index = selectedSupervisorIds.indexOf(supervisorId);
+    return index === -1 ? null : index + 1;
+  }
   if (outcome === null) {
     return (
       <>
@@ -1087,6 +1107,9 @@ function SupervisorPage({
                 supervisor.capacity - supervisor.current_load,
               );
 
+              const rank = getSupervisorRank(supervisor.id);
+              const isSelected = rank !== null;
+
               return (
                 <article className={styles.supervisorCard} key={supervisor.id}>
                   <div className={styles.supervisorCardHeader}>
@@ -1114,11 +1137,27 @@ function SupervisorPage({
                     <span>
                       {supervisor.current_load}/{supervisor.capacity} groups
                     </span>
+
                     <strong>
                       {availableSlots} slot
                       {availableSlots === 1 ? "" : "s"} available
                     </strong>
                   </div>
+
+                  <button
+                    type="button"
+                    className={
+                      isSelected
+                        ? styles.supervisorPreferenceRemove
+                        : styles.supervisorPreferenceButton
+                    }
+                    onClick={() => toggleSupervisorSelection(supervisor.id)}
+                    disabled={!isSelected && selectedSupervisorIds.length >= 3}
+                  >
+                    {isSelected
+                      ? `Choice ${rank} · Remove`
+                      : "Add to preferences"}
+                  </button>
                 </article>
               );
             })}
