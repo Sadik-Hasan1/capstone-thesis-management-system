@@ -1450,98 +1450,181 @@
     width: 100%;
   }
 }
-/* Supervisor browser */
-.supervisorGrid {
+/* My Group page */
+.groupPageLayout {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 18px;
+  gap: 24px;
 }
 
-.supervisorCard {
+.groupSummaryCard {
   display: grid;
-  gap: 16px;
-  min-height: 180px;
-  padding: 18px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 32px;
+  align-items: center;
+  padding: 26px;
   border: 1px solid var(--color-border);
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--color-glass);
 }
 
-.supervisorCardHeader {
+.groupSummaryPrimary {
+  min-width: 0;
+}
+
+.groupMetaLabel {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.groupSummaryCard .groupNameRow {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-width: 0;
+  gap: 16px;
 }
 
-.supervisorCardHeader > span:last-child {
-  display: grid;
-  min-width: 0;
-  gap: 3px;
-}
-
-.supervisorCardHeader strong {
+.groupSummaryCard .groupName {
+  margin: 0;
   color: var(--color-text);
-  font-size: 15px;
-}
-
-.supervisorCardHeader small {
-  color: var(--color-muted);
-  font-size: 12px;
-}
-
-.supervisorInitials {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-size: 13px;
+  font-size: clamp(26px, 3vw, 34px);
   font-weight: 700;
 }
 
-.supervisorArea {
-  margin: 0;
+.groupSummaryCard .editGroupNameButton {
+  flex: 0 0 auto;
+}
+
+.groupMemberCount {
+  margin: 18px 0 0;
   color: var(--color-muted);
   font-size: 14px;
-  line-height: 1.5;
 }
 
-.supervisorCapacity {
+.groupJoinCodeBlock {
+  min-width: 230px;
+}
+
+.groupJoinCodeRow {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: auto;
-  padding-top: 14px;
-  border-top: 1px solid var(--color-border);
-  color: var(--color-muted);
-  font-size: 12px;
+  align-items: center;
+  gap: 10px;
 }
 
-.supervisorCapacity strong {
+.groupJoinCodeRow .groupJoinCode {
   color: var(--color-text);
-  font-weight: 600;
-  text-align: right;
+  font-size: 26px;
+  letter-spacing: 0.08em;
 }
 
-@media (max-width: 800px) {
-  .supervisorGrid {
+.copyJoinCodeButton,
+.regenerateCodeButton {
+  display: inline-grid;
+  place-items: center;
+  min-height: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.copyJoinCodeButton {
+  width: 40px;
+  padding: 0;
+  font-size: 22px;
+}
+
+.regenerateCodeButton {
+  padding: 0 13px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.copyJoinCodeButton:hover,
+.regenerateCodeButton:hover {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+
+.groupLowerGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.85fr);
+  gap: 24px;
+}
+
+.groupMembersPanel,
+.groupStatusPanel {
+  min-height: 280px;
+  padding: 26px;
+}
+
+.groupPanelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.memberTotal {
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.groupInviteHint {
+  margin: 18px 0 0;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.groupStatusPanel {
+  display: flex;
+  flex-direction: column;
+}
+
+.groupStatusValue {
+  margin: 18px 0 0;
+  color: var(--color-primary);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.groupStatusDescription {
+  margin: 12px 0 24px;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.groupStatusPanel .lockGroupButton {
+  width: 100%;
+  margin-top: auto;
+}
+
+@media (max-width: 760px) {
+  .groupSummaryCard,
+  .groupLowerGrid {
     grid-template-columns: 1fr;
+  }
+
+  .groupJoinCodeBlock {
+    min-width: 0;
   }
 }
 
 @media (max-width: 520px) {
-  .supervisorCapacity {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+  .groupSummaryCard,
+  .groupMembersPanel,
+  .groupStatusPanel {
+    padding: 20px;
   }
 
-  .supervisorCapacity strong {
-    text-align: left;
+  .groupSummaryCard .groupNameRow,
+  .groupJoinCodeRow {
+    align-items: flex-start;
+    flex-wrap: wrap;
   }
 }

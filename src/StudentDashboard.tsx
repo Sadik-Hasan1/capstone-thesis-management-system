@@ -586,119 +586,183 @@ function MyGroupPage({
         </span>
       </div>
 
-      <div className={styles.groupDetailsGrid}>
-        <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Group Overview</h2>
+      <div className={styles.groupPageLayout}>
+        <section className={styles.groupSummaryCard}>
+          <div className={styles.groupSummaryPrimary}>
+            <span className={styles.groupMetaLabel}>Group name</span>
 
-          {isEditingGroupName ? (
-            <form
-              className={styles.groupNameForm}
-              onSubmit={handleSaveGroupName}
-            >
-              <label htmlFor="group-name" className={styles.srOnly}>
-                Group name
-              </label>
+            {isEditingGroupName ? (
+              <form
+                className={styles.groupNameForm}
+                onSubmit={handleSaveGroupName}
+              >
+                <label htmlFor="group-name" className={styles.srOnly}>
+                  Group name
+                </label>
 
-              <input
-                id="group-name"
-                type="text"
-                className={styles.groupNameInput}
-                value={editedGroupName}
-                onChange={(event) => setEditedGroupName(event.target.value)}
-                placeholder="Enter group name"
-                maxLength={80}
-                disabled={isSavingGroupName}
-                required
-                autoFocus
-              />
-
-              <div className={styles.groupNameActions}>
-                <button
-                  type="button"
-                  className={styles.groupNameCancel}
-                  onClick={() => {
-                    setIsEditingGroupName(false);
-                    setGroupNameError("");
-                  }}
+                <input
+                  id="group-name"
+                  type="text"
+                  className={styles.groupNameInput}
+                  value={editedGroupName}
+                  onChange={(event) => setEditedGroupName(event.target.value)}
+                  placeholder="Enter group name"
+                  maxLength={80}
                   disabled={isSavingGroupName}
-                >
-                  Cancel
-                </button>
+                  required
+                  autoFocus
+                />
 
-                <button
-                  type="submit"
-                  className={styles.groupNameSave}
-                  disabled={isSavingGroupName}
-                >
-                  {isSavingGroupName ? "Saving…" : "Save"}
-                </button>
-              </div>
+                <div className={styles.groupNameActions}>
+                  <button
+                    type="button"
+                    className={styles.groupNameCancel}
+                    onClick={() => {
+                      setIsEditingGroupName(false);
+                      setGroupNameError("");
+                    }}
+                    disabled={isSavingGroupName}
+                  >
+                    Cancel
+                  </button>
 
-              {groupNameError && (
-                <p className={styles.groupError} role="alert">
-                  {groupNameError}
+                  <button
+                    type="submit"
+                    className={styles.groupNameSave}
+                    disabled={isSavingGroupName}
+                  >
+                    {isSavingGroupName ? "Saving…" : "Save"}
+                  </button>
+                </div>
+
+                {groupNameError && (
+                  <p className={styles.groupError} role="alert">
+                    {groupNameError}
+                  </p>
+                )}
+              </form>
+            ) : (
+              <div className={styles.groupNameRow}>
+                <p className={styles.groupName}>
+                  {group.name?.trim() || "Unnamed group"}
                 </p>
-              )}
-            </form>
-          ) : (
-            <div className={styles.groupNameRow}>
-              <p className={styles.groupName}>
-                {group.name?.trim() || "Unnamed group"}
-              </p>
-
-              {!group.is_locked && (
-                <button
-                  type="button"
-                  className={styles.editGroupNameButton}
-                  onClick={() => {
-                    setEditedGroupName(group.name?.trim() || "");
-                    setGroupNameError("");
-                    setIsEditingGroupName(true);
-                  }}
-                >
-                  Edit name
-                </button>
-              )}
-            </div>
-          )}
-
-          <div className={styles.groupDetailsList}>
-            <div>
-              <span>Group ID</span>
-              <strong>#{group.id}</strong>
-            </div>
-
-            <div>
-              <span>Group leader</span>
-              <strong>{leader?.name || "Not available"}</strong>
-            </div>
-
-            <div>
-              <span>Join code</span>
-
-              <div className={styles.joinCodeActions}>
-                <strong className={styles.groupJoinCode}>
-                  {group.join_code}
-                </strong>
 
                 {!group.is_locked && (
                   <button
                     type="button"
-                    className={styles.regenerateCodeButton}
+                    className={styles.editGroupNameButton}
                     onClick={() => {
-                      setRegenerateCodeError("");
-                      setIsRegenerateCodeModalOpen(true);
+                      setEditedGroupName(group.name?.trim() || "");
+                      setGroupNameError("");
+                      setIsEditingGroupName(true);
                     }}
                   >
-                    New code
+                    Rename group
                   </button>
                 )}
               </div>
-            </div>
+            )}
+
+            <p className={styles.groupMemberCount}>
+              {group.members.length} of 3 members · Group leader:{" "}
+              {leader?.name || "Not available"}
+            </p>
           </div>
 
-          {!group.is_locked && (
-            <div className={styles.groupLockActions}>
+          <div className={styles.groupJoinCodeBlock}>
+            <span className={styles.groupMetaLabel}>Join code</span>
+
+            <div className={styles.groupJoinCodeRow}>
+              <strong className={styles.groupJoinCode}>
+                {group.join_code}
+              </strong>
+
+              <button
+                type="button"
+                className={styles.copyJoinCodeButton}
+                onClick={() => {
+                  if (navigator.clipboard) {
+                    void navigator.clipboard.writeText(group.join_code);
+                  }
+                }}
+                aria-label="Copy join code"
+                title="Copy join code"
+              >
+                ⧉
+              </button>
+
+              {!group.is_locked && (
+                <button
+                  type="button"
+                  className={styles.regenerateCodeButton}
+                  onClick={() => {
+                    setRegenerateCodeError("");
+                    setIsRegenerateCodeModalOpen(true);
+                  }}
+                >
+                  New code
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <div className={styles.groupLowerGrid}>
+          <section className={`${styles.panel} ${styles.groupMembersPanel}`}>
+            <div className={styles.groupPanelHeader}>
+              <h2 className={styles.panelTitle}>Group Members</h2>
+              <span className={styles.memberTotal}>
+                {group.members.length} / 3
+              </span>
+            </div>
+
+            <div className={styles.memberList}>
+              {group.members.map((member) => (
+                <div className={styles.memberRow} key={member.id}>
+                  <span className={styles.memberInitials}>
+                    {member.name
+                      .split(/\s+/)
+                      .filter(Boolean)
+                      .slice(0, 2)
+                      .map((part) => part[0])
+                      .join("")
+                      .toUpperCase()}
+                  </span>
+
+                  <span className={styles.memberIdentity}>
+                    <strong>{member.name}</strong>
+                    <small>{member.email}</small>
+                  </span>
+
+                  {member.id === group.leader_id && (
+                    <span className={styles.leaderBadge}>Leader</span>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {!group.is_locked && (
+              <p className={styles.groupInviteHint}>
+                Share your join code to invite up to{" "}
+                {Math.max(0, 3 - group.members.length)} teammates.
+              </p>
+            )}
+          </section>
+
+          <section className={`${styles.panel} ${styles.groupStatusPanel}`}>
+            <h2 className={styles.panelTitle}>Group Status</h2>
+
+            <p className={styles.groupStatusValue}>
+              {group.is_locked ? "Locked" : "Open for members"}
+            </p>
+
+            <p className={styles.groupStatusDescription}>
+              {group.is_locked
+                ? "Your group is locked and ready for the supervisor preference process."
+                : "Lock your group only after all teammates have joined."}
+            </p>
+
+            {!group.is_locked && (
               <button
                 type="button"
                 className={styles.lockGroupButton}
@@ -707,42 +771,11 @@ function MyGroupPage({
                   setIsLockGroupModalOpen(true);
                 }}
               >
-                Lock group
+                Lock Group
               </button>
-            </div>
-          )}
-        </section>
-
-        <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>
-            Members ({group.members.length})
-          </h2>
-
-          <div className={styles.memberList}>
-            {group.members.map((member) => (
-              <div className={styles.memberRow} key={member.id}>
-                <span className={styles.memberInitials}>
-                  {member.name
-                    .split(/\s+/)
-                    .filter(Boolean)
-                    .slice(0, 2)
-                    .map((part) => part[0])
-                    .join("")
-                    .toUpperCase()}
-                </span>
-
-                <span className={styles.memberIdentity}>
-                  <strong>{member.name}</strong>
-                  <small>{member.email}</small>
-                </span>
-
-                {member.id === group.leader_id && (
-                  <span className={styles.leaderBadge}>Leader</span>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
+            )}
+          </section>
+        </div>
       </div>
       {isRegenerateCodeModalOpen && (
         <div
@@ -804,6 +837,7 @@ function MyGroupPage({
           </section>
         </div>
       )}
+
       {isLockGroupModalOpen && (
         <div
           className={styles.modalBackdrop}
