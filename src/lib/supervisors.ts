@@ -129,3 +129,81 @@ export async function getSupervisors(
 
   return data;
 }
+
+export async function setInterestedArea(
+  accessToken: string,
+  area: string,
+): Promise<void> {
+  if (!accessToken.trim()) {
+    throw new SupervisorApiError(
+      "Please sign in to save your research area.",
+      401,
+    );
+  }
+
+  const cleanArea = area.trim();
+
+  if (!cleanArea || cleanArea === "All areas") {
+    throw new SupervisorApiError("Please select a research area.");
+  }
+
+  const configuredUrl: unknown = import.meta.env.VITE_API_BASE_URL;
+
+  if (typeof configuredUrl !== "string" || !configuredUrl.trim()) {
+    throw new SupervisorApiError(
+      "The API address is missing. Check VITE_API_BASE_URL.",
+    );
+  }
+
+  let url: URL;
+
+  try {
+    url = new URL(configuredUrl.trim());
+  } catch {
+    throw new SupervisorApiError(
+      "The API address is invalid. Check VITE_API_BASE_URL.",
+    );
+  }
+
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}/groups/interested-area`;
+
+  let response: Response;
+
+  try {
+    response = await fetch(url.toString(), {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ area: cleanArea }),
+    });
+  } catch {
+    throw new SupervisorApiError(
+      "Could not connect to the server. Check your connection and try again.",
+    );
+  }
+
+  const text = await response.text();
+
+  let data: unknown = null;
+
+  try {
+    data = JSON.parse(text);
+  } catch {
+    // Server response may be empty or non-JSON.
+  }
+
+  if (!response.ok) {
+    const detail =
+      isRecord(data) && typeof data.detail === "string"
+        ? data.detail.trim()
+        : "";
+
+    throw new SupervisorApiError(
+      detail || "Unable to save your research area. Please try again.",
+      response.status,
+    );
+  }
+}

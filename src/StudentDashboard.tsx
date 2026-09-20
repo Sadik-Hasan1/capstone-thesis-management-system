@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from "react";
 import type { MyGroup } from "./lib/groups";
 import {
   getSupervisors,
+  setInterestedArea,
   SupervisorApiError,
   type Supervisor,
 } from "./lib/supervisors";
@@ -912,6 +913,8 @@ function SupervisorPage({
   const [outcome, setOutcome] = useState<SupervisorLoadResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [selectedResearchArea, setSelectedResearchArea] = useState("All areas");
+  const [isSavingResearchArea, setIsSavingResearchArea] = useState(false);
+  const [researchAreaMessage, setResearchAreaMessage] = useState("");
 
   useEffect(() => {
     let isCurrent = true;
@@ -944,6 +947,29 @@ function SupervisorPage({
       isCurrent = false;
     };
   }, [accessToken, attempt, selectedResearchArea]);
+  async function handleResearchAreaChange(area: string) {
+    setSelectedResearchArea(area);
+    setResearchAreaMessage("");
+
+    if (area === "All areas") {
+      return;
+    }
+
+    setIsSavingResearchArea(true);
+
+    try {
+      await setInterestedArea(accessToken, area);
+      setResearchAreaMessage("Research area saved.");
+    } catch (error) {
+      setResearchAreaMessage(
+        error instanceof SupervisorApiError
+          ? error.message
+          : "Unable to save research area.",
+      );
+    } finally {
+      setIsSavingResearchArea(false);
+    }
+  }
 
   if (outcome === null) {
     return (
@@ -1022,7 +1048,10 @@ function SupervisorPage({
             id="research-area"
             className={styles.researchAreaSelect}
             value={selectedResearchArea}
-            onChange={(event) => setSelectedResearchArea(event.target.value)}
+            onChange={(event) => {
+              void handleResearchAreaChange(event.target.value);
+            }}
+            disabled={isSavingResearchArea}
           >
             <option value="All areas">All areas</option>
             <option value="Artificial Intelligence">
@@ -1032,6 +1061,11 @@ function SupervisorPage({
             <option value="Software Engineering">Software Engineering</option>
             <option value="Computer Networks">Computer Networks</option>
           </select>
+          {researchAreaMessage && (
+            <small className={styles.researchAreaMessage} role="status">
+              {researchAreaMessage}
+            </small>
+          )}
         </div>
       </section>
 

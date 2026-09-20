@@ -1643,7 +1643,8 @@
 }
 
 .researchAreaLabel {
-  color: #cbd5e1;
+  color: inherit;
+  opacity: 0.82;
   font-size: 13px;
   font-weight: 600;
 }
@@ -1654,8 +1655,8 @@
   padding: 0 36px 0 13px;
   border: 1px solid rgba(203, 213, 225, 0.22);
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.62);
-  color: #f8fafc;
+  background: transparent;
+  color: inherit;
   font: inherit;
   cursor: pointer;
 }
@@ -1673,4 +1674,12 @@
   .researchAreaField {
     width: 100%;
   }
+}
+
+.researchAreaMessage {
+  display: block;
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.4;
 }
