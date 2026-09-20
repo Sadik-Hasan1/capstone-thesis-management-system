@@ -1233,7 +1233,12 @@ export default function StudentDashboard({
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [chatPanelOpen, setChatPanelOpen] = useState(false);
   const [activePage, setActivePage] = useState<
-    "dashboard" | "my-group" | "supervisor" | "proposal"
+    | "dashboard"
+    | "my-group"
+    | "supervisor"
+    | "proposal"
+    | "final-thesis"
+    | "evidence"
   >("dashboard");
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
@@ -1425,7 +1430,6 @@ export default function StudentDashboard({
               className={styles.navItem}
               onClick={() => setActivePage("supervisor")}
               aria-current={activePage === "supervisor" ? "page" : undefined}
-              title="Supervisor preference"
             >
               <Icon name="supervisor" size={18} />
               <span>Supervisor</span>
@@ -1474,7 +1478,10 @@ export default function StudentDashboard({
                     type="button"
                     className={styles.moreMenuItem}
                     role="menuitem"
-                    onClick={() => setResearchMenuOpen(false)}
+                    onClick={() => {
+                      setActivePage("final-thesis");
+                      setResearchMenuOpen(false);
+                    }}
                   >
                     <Icon name="supervisor" size={18} />
                     <span>Final Thesis</span>
@@ -1523,7 +1530,10 @@ export default function StudentDashboard({
                     type="button"
                     className={styles.moreMenuItem}
                     role="menuitem"
-                    onClick={() => setMoreMenuOpen(false)}
+                    onClick={() => {
+                      setActivePage("evidence");
+                      setMoreMenuOpen(false);
+                    }}
                   >
                     <Icon name="proposal" size={18} />
                     <span>Evidence Submission</span>
@@ -1533,7 +1543,10 @@ export default function StudentDashboard({
                     type="button"
                     className={styles.moreMenuItem}
                     role="menuitem"
-                    onClick={() => setMoreMenuOpen(false)}
+                    onClick={() => {
+                      setActivePage("evidence");
+                      setMoreMenuOpen(false);
+                    }}
                   >
                     <Icon name="progress" size={18} />
                     <span>Progress</span>
@@ -1577,6 +1590,7 @@ export default function StudentDashboard({
               <option value="Supervisor" />
               <option value="Proposal" />
               <option value="Research Area" />
+              <option value="Final Thesis" />
               <option value="Evidence Submission" />
               <option value="Progress" />
               <option value="Thesis Repository" />
@@ -1960,6 +1974,171 @@ export default function StudentDashboard({
                     <p className={styles.emptyDescription}>
                       Your selected research area and proposal details will
                       appear here.
+                    </p>
+                  </div>
+                </section>
+              </div>
+            </>
+          ) : activePage === "final-thesis" ? (
+            <>
+              <div className={styles.headingRow}>
+                <div>
+                  <h1 className={styles.title}>Final Thesis</h1>
+                  <p className={styles.subtitle}>
+                    Submit and track your final thesis document.
+                  </p>
+                </div>
+              </div>
+
+              <div className={styles.panelsGrid}>
+                <section
+                  className={styles.panel}
+                  data-dashboard-search="Final Thesis"
+                  tabIndex={-1}
+                >
+                  <h2 className={styles.panelTitle}>Final Thesis Submission</h2>
+
+                  <div className={styles.proposalForm}>
+                    <label htmlFor="thesis-title">Thesis title</label>
+
+                    <input
+                      id="thesis-title"
+                      type="text"
+                      className={styles.proposalInput}
+                      placeholder="Enter your final thesis title"
+                      disabled
+                    />
+
+                    <label htmlFor="thesis-file">Final thesis document</label>
+
+                    <input
+                      id="thesis-file"
+                      type="file"
+                      className={styles.proposalFileInput}
+                      accept=".pdf,.doc,.docx"
+                      disabled
+                    />
+
+                    <button
+                      type="button"
+                      className={styles.searchButton}
+                      disabled
+                      title="Final thesis submission will be connected later"
+                    >
+                      Submit final thesis
+                    </button>
+
+                    <p className={styles.groupError} role="status">
+                      Final thesis submission will be connected after backend
+                      integration.
+                    </p>
+                  </div>
+                </section>
+
+                <section
+                  className={styles.panel}
+                  data-dashboard-search="Submission Status"
+                  tabIndex={-1}
+                >
+                  <h2 className={styles.panelTitle}>Submission Status</h2>
+
+                  <div className={styles.emptyState}>
+                    <span className={styles.emptyIcon}>
+                      <Icon name="proposal" size={36} />
+                    </span>
+
+                    <p className={styles.emptyTitle}>Not submitted</p>
+
+                    <p className={styles.emptyDescription}>
+                      Your final thesis review status will appear here.
+                    </p>
+                  </div>
+                </section>
+              </div>
+            </>
+          ) : activePage === "evidence" ? (
+            <>
+              <div className={styles.headingRow}>
+                <div>
+                  <h1 className={styles.title}>Evidence Submission</h1>
+                  <p className={styles.subtitle}>
+                    Upload evidence files for your capstone or thesis progress.
+                  </p>
+                </div>
+              </div>
+
+              <div className={styles.panelsGrid}>
+                <section
+                  className={styles.panel}
+                  data-dashboard-search="Evidence Submission"
+                  tabIndex={-1}
+                >
+                  <h2 className={styles.panelTitle}>Submit Evidence</h2>
+
+                  <div className={styles.proposalForm}>
+                    <label htmlFor="evidence-title">Evidence title</label>
+
+                    <input
+                      id="evidence-title"
+                      type="text"
+                      className={styles.proposalInput}
+                      placeholder="Enter evidence title"
+                      disabled
+                    />
+
+                    <label htmlFor="evidence-description">Description</label>
+
+                    <textarea
+                      id="evidence-description"
+                      className={styles.proposalTextarea}
+                      placeholder="Describe this evidence"
+                      rows={5}
+                      disabled
+                    />
+
+                    <label htmlFor="evidence-file">Upload evidence file</label>
+
+                    <input
+                      id="evidence-file"
+                      type="file"
+                      className={styles.proposalFileInput}
+                      accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+                      disabled
+                    />
+
+                    <button
+                      type="button"
+                      className={styles.searchButton}
+                      disabled
+                      title="Evidence submission will be connected later"
+                    >
+                      Submit evidence
+                    </button>
+
+                    <p className={styles.groupError} role="status">
+                      Evidence submission will be connected after backend
+                      integration.
+                    </p>
+                  </div>
+                </section>
+
+                <section
+                  className={styles.panel}
+                  data-dashboard-search="Evidence Status"
+                  tabIndex={-1}
+                >
+                  <h2 className={styles.panelTitle}>Evidence Status</h2>
+
+                  <div className={styles.emptyState}>
+                    <span className={styles.emptyIcon}>
+                      <Icon name="proposal" size={36} />
+                    </span>
+
+                    <p className={styles.emptyTitle}>No evidence submitted</p>
+
+                    <p className={styles.emptyDescription}>
+                      Your submitted evidence and review status will appear
+                      here.
                     </p>
                   </div>
                 </section>
