@@ -1239,6 +1239,8 @@ export default function StudentDashboard({
     | "proposal"
     | "final-thesis"
     | "evidence"
+    | "progress"
+    | "thesis-repository"
   >("dashboard");
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
@@ -1544,7 +1546,7 @@ export default function StudentDashboard({
                     className={styles.moreMenuItem}
                     role="menuitem"
                     onClick={() => {
-                      setActivePage("evidence");
+                      setActivePage("progress");
                       setMoreMenuOpen(false);
                     }}
                   >
@@ -1556,7 +1558,10 @@ export default function StudentDashboard({
                     type="button"
                     className={styles.moreMenuItem}
                     role="menuitem"
-                    onClick={() => setMoreMenuOpen(false)}
+                    onClick={() => {
+                      setActivePage("thesis-repository");
+                      setMoreMenuOpen(false);
+                    }}
                   >
                     <Icon name="calendar" size={18} />
                     <span>Thesis Repository</span>
@@ -2139,6 +2144,137 @@ export default function StudentDashboard({
                     <p className={styles.emptyDescription}>
                       Your submitted evidence and review status will appear
                       here.
+                    </p>
+                  </div>
+                </section>
+              </div>
+            </>
+          ) : activePage === "progress" ? (
+            <>
+              <div className={styles.headingRow}>
+                <div>
+                  <h1 className={styles.title}>Project Progress</h1>
+                  <p className={styles.subtitle}>
+                    Track your capstone or thesis completion progress.
+                  </p>
+                </div>
+              </div>
+
+              <div className={styles.statsGrid}>
+                <section
+                  className={styles.statCard}
+                  data-dashboard-search="Progress"
+                  tabIndex={-1}
+                >
+                  <div className={styles.statHeader}>
+                    <h2 className={styles.statLabel}>Overall Progress</h2>
+                    <span className={styles.statIcon}>
+                      <Icon name="progress" />
+                    </span>
+                  </div>
+
+                  <p className={styles.statValue}>0%</p>
+                  <p className={styles.statDescription}>
+                    No progress data available yet.
+                  </p>
+                </section>
+
+                <section className={styles.statCard}>
+                  <div className={styles.statHeader}>
+                    <h2 className={styles.statLabel}>Completed Tasks</h2>
+                    <span className={styles.statIcon}>
+                      <Icon name="tasks" />
+                    </span>
+                  </div>
+
+                  <p className={styles.statValue}>0</p>
+                  <p className={styles.statDescription}>
+                    Completed tasks will appear here.
+                  </p>
+                </section>
+              </div>
+
+              <div className={styles.panelsGrid}>
+                <section className={styles.panel}>
+                  <h2 className={styles.panelTitle}>Progress Timeline</h2>
+
+                  <div className={styles.emptyState}>
+                    <span className={styles.emptyIcon}>
+                      <Icon name="calendar" size={36} />
+                    </span>
+
+                    <p className={styles.emptyTitle}>No timeline available</p>
+
+                    <p className={styles.emptyDescription}>
+                      Your project milestones will appear after backend
+                      connection.
+                    </p>
+                  </div>
+                </section>
+
+                <section className={styles.panel}>
+                  <h2 className={styles.panelTitle}>Supervisor Feedback</h2>
+
+                  <div className={styles.emptyState}>
+                    <span className={styles.emptyIcon}>
+                      <Icon name="supervisor" size={36} />
+                    </span>
+
+                    <p className={styles.emptyTitle}>No feedback available</p>
+
+                    <p className={styles.emptyDescription}>
+                      Supervisor feedback will appear here.
+                    </p>
+                  </div>
+                </section>
+              </div>
+            </>
+          ) : activePage === "thesis-repository" ? (
+            <>
+              <div className={styles.headingRow}>
+                <div>
+                  <h1 className={styles.title}>Thesis Repository</h1>
+                  <p className={styles.subtitle}>
+                    Access your group thesis documents and resources.
+                  </p>
+                </div>
+              </div>
+
+              <div className={styles.panelsGrid}>
+                <section
+                  className={styles.panel}
+                  data-dashboard-search="Thesis Repository"
+                  tabIndex={-1}
+                >
+                  <h2 className={styles.panelTitle}>Repository Files</h2>
+
+                  <div className={styles.emptyState}>
+                    <span className={styles.emptyIcon}>
+                      <Icon name="proposal" size={36} />
+                    </span>
+
+                    <p className={styles.emptyTitle}>No files available</p>
+
+                    <p className={styles.emptyDescription}>
+                      Approved thesis files and project resources will appear
+                      here.
+                    </p>
+                  </div>
+                </section>
+
+                <section className={styles.panel}>
+                  <h2 className={styles.panelTitle}>Repository Status</h2>
+
+                  <div className={styles.emptyState}>
+                    <span className={styles.emptyIcon}>
+                      <Icon name="calendar" size={36} />
+                    </span>
+
+                    <p className={styles.emptyTitle}>Not connected</p>
+
+                    <p className={styles.emptyDescription}>
+                      The thesis repository will be connected after backend
+                      integration.
                     </p>
                   </div>
                 </section>
