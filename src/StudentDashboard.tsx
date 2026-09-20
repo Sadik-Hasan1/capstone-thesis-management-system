@@ -1230,7 +1230,7 @@ export default function StudentDashboard({
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [chatPanelOpen, setChatPanelOpen] = useState(false);
   const [activePage, setActivePage] = useState<
-    "dashboard" | "my-group" | "supervisor"
+    "dashboard" | "my-group" | "supervisor" | "proposal"
   >("dashboard");
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
@@ -1402,8 +1402,8 @@ export default function StudentDashboard({
             <button
               type="button"
               className={styles.navItem}
-              disabled
-              title="Research menu will be connected later"
+              onClick={() => setActivePage("proposal")}
+              aria-current={activePage === "proposal" ? "page" : undefined}
             >
               <Icon name="research" size={18} />
               <span>Research</span>
@@ -1750,6 +1750,61 @@ export default function StudentDashboard({
             </MyGroupPage>
           ) : activePage === "supervisor" ? (
             <SupervisorPage accessToken={accessToken} onSignOut={onSignOut} />
+          ) : activePage === "proposal" ? (
+            <>
+              <div className={styles.headingRow}>
+                <div>
+                  <h1 className={styles.title}>Proposal & Research</h1>
+                  <p className={styles.subtitle}>
+                    Manage your capstone or thesis proposal.
+                  </p>
+                </div>
+              </div>
+
+              <div className={styles.panelsGrid}>
+                <section className={styles.panel}>
+                  <h2 className={styles.panelTitle}>Proposal Status</h2>
+
+                  <div className={styles.emptyState}>
+                    <span className={styles.emptyIcon}>
+                      <Icon name="proposal" size={36} />
+                    </span>
+
+                    <p className={styles.emptyTitle}>No proposal submitted</p>
+
+                    <p className={styles.emptyDescription}>
+                      Your proposal submission status will appear here.
+                    </p>
+
+                    <button
+                      type="button"
+                      className={styles.searchButton}
+                      disabled
+                      title="Proposal submission will be connected later"
+                    >
+                      Submit proposal
+                    </button>
+                  </div>
+                </section>
+
+                <section className={styles.panel}>
+                  <h2 className={styles.panelTitle}>Research Area</h2>
+
+                  <div className={styles.emptyState}>
+                    <span className={styles.emptyIcon}>
+                      <Icon name="research" size={36} />
+                    </span>
+
+                    <p className={styles.emptyTitle}>Research information</p>
+
+                    <p className={styles.emptyDescription}>
+                      Your selected research area and proposal details will
+                      appear here.
+                    </p>
+                  </div>
+                </section>
+              </div>
+            </>
           ) : (
             <>
               <div className={styles.headingRow}>
