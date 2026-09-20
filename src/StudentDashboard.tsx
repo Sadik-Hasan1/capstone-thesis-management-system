@@ -8,6 +8,7 @@ import {
   type Supervisor,
 } from "./lib/supervisors";
 import styles from "./StudentDashboard.module.css";
+import { ProposalApiError, submitProposal } from "./lib/proposals";
 import {
   createGroup,
   getMyGroup,
@@ -1229,6 +1230,10 @@ export default function StudentDashboard({
 }: StudentDashboardProps) {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [proposalTitle, setProposalTitle] = useState("");
+  const [proposalFile, setProposalFile] = useState<File | null>(null);
+  const [isSubmittingProposal, setIsSubmittingProposal] = useState(false);
+  const [proposalMessage, setProposalMessage] = useState("");
   const [researchMenuOpen, setResearchMenuOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [chatPanelOpen, setChatPanelOpen] = useState(false);
@@ -1241,6 +1246,7 @@ export default function StudentDashboard({
     | "evidence"
     | "progress"
     | "thesis-repository"
+    | "tasks"
   >("dashboard");
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
@@ -1395,6 +1401,40 @@ export default function StudentDashboard({
       setIsJoiningGroup(false);
     }
   }
+  async function handleProposalSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (isSubmittingProposal) return;
+
+    if (!proposalTitle.trim()) {
+      setProposalMessage("Please enter a proposal title.");
+      return;
+    }
+
+    if (!proposalFile) {
+      setProposalMessage("Please choose a proposal file.");
+      return;
+    }
+
+    setIsSubmittingProposal(true);
+    setProposalMessage("");
+
+    try {
+      await submitProposal(accessToken, proposalTitle, [proposalFile]);
+
+      setProposalMessage("Proposal submitted successfully.");
+      setProposalTitle("");
+      setProposalFile(null);
+    } catch (error) {
+      setProposalMessage(
+        error instanceof ProposalApiError
+          ? error.message
+          : "Unable to submit proposal.",
+      );
+    } finally {
+      setIsSubmittingProposal(false);
+    }
+  }
   return (
     <div className={styles.page}>
       <div className={styles.container}>
@@ -1522,7 +1562,10 @@ export default function StudentDashboard({
                     type="button"
                     className={styles.moreMenuItem}
                     role="menuitem"
-                    onClick={() => setMoreMenuOpen(false)}
+                    onClick={() => {
+                      setActivePage("tasks");
+                      setMoreMenuOpen(false);
+                    }}
                   >
                     <Icon name="tasks" size={18} />
                     <span>Tasks</span>
@@ -1915,7 +1958,10 @@ export default function StudentDashboard({
                   tabIndex={-1}
                 >
                   <h2 className={styles.panelTitle}>Proposal Status</h2>
-                  <div className={styles.proposalForm}>
+                  <form
+                    className={styles.proposalForm}
+                    onSubmit={handleProposalSubmit}
+                  >
                     <label htmlFor="proposal-title">Proposal title</label>
 
                     <input
@@ -1923,7 +1969,10 @@ export default function StudentDashboard({
                       type="text"
                       className={styles.proposalInput}
                       placeholder="Enter your proposal title"
-                      disabled
+                      value={proposalTitle}
+                      onChange={(event) => setProposalTitle(event.target.value)}
+                      disabled={isSubmittingProposal}
+                      required
                     />
 
                     <label htmlFor="proposal-abstract">Abstract</label>
@@ -1943,23 +1992,29 @@ export default function StudentDashboard({
                       type="file"
                       className={styles.proposalFileInput}
                       accept=".pdf,.doc,.docx"
-                      disabled
+                      onChange={(event) =>
+                        setProposalFile(event.target.files?.[0] ?? null)
+                      }
+                      disabled={isSubmittingProposal}
+                      required
                     />
 
                     <button
-                      type="button"
+                      type="submit"
                       className={styles.searchButton}
-                      disabled
-                      title="Proposal submission will be connected later"
+                      disabled={isSubmittingProposal}
                     >
-                      Save proposal draft
+                      {isSubmittingProposal
+                        ? "Submitting..."
+                        : "Submit proposal"}
                     </button>
 
-                    <p className={styles.groupError} role="status">
-                      Proposal submission will be connected after backend
-                      integration.
-                    </p>
-                  </div>
+                    {proposalMessage && (
+                      <p className={styles.groupError} role="status">
+                        {proposalMessage}
+                      </p>
+                    )}
+                  </form>
                 </section>
 
                 <section
@@ -2279,6 +2334,33 @@ export default function StudentDashboard({
                   </div>
                 </section>
               </div>
+            </>
+          ) : activePage === "tasks" ? (
+            <>
+              <div className={styles.headingRow}>
+                <div>
+                  <h1 className={styles.title}>Tasks</h1>
+                  <p className={styles.subtitle}>
+                    Track your assigned project tasks and deadlines.
+                  </p>
+                </div>
+              </div>
+
+              <section className={styles.panel}>
+                <h2 className={styles.panelTitle}>Assigned Tasks</h2>
+
+                <div className={styles.emptyState}>
+                  <span className={styles.emptyIcon}>
+                    <Icon name="tasks" size={36} />
+                  </span>
+
+                  <p className={styles.emptyTitle}>No tasks assigned</p>
+
+                  <p className={styles.emptyDescription}>
+                    Your supervisor-assigned tasks will appear here.
+                  </p>
+                </div>
+              </section>
             </>
           ) : (
             <>
