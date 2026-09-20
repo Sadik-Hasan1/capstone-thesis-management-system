@@ -1575,6 +1575,11 @@ export default function StudentDashboard({
             <datalist id="dashboard-search-options">
               <option value="My Group" />
               <option value="Supervisor" />
+              <option value="Proposal" />
+              <option value="Research Area" />
+              <option value="Evidence Submission" />
+              <option value="Progress" />
+              <option value="Thesis Repository" />
               <option value="Proposal Status" />
               <option value="Overall Progress" />
               <option value="Pending Tasks" />
@@ -1885,9 +1890,12 @@ export default function StudentDashboard({
               </div>
 
               <div className={styles.panelsGrid}>
-                <section className={styles.panel}>
+                <section
+                  className={styles.panel}
+                  data-dashboard-search="Proposal"
+                  tabIndex={-1}
+                >
                   <h2 className={styles.panelTitle}>Proposal Status</h2>
-
                   <div className={styles.proposalForm}>
                     <label htmlFor="proposal-title">Proposal title</label>
 
@@ -1935,7 +1943,11 @@ export default function StudentDashboard({
                   </div>
                 </section>
 
-                <section className={styles.panel}>
+                <section
+                  className={styles.panel}
+                  data-dashboard-search="Research Area"
+                  tabIndex={-1}
+                >
                   <h2 className={styles.panelTitle}>Research Area</h2>
 
                   <div className={styles.emptyState}>
