@@ -1631,10 +1631,15 @@
 
 /* Supervisor research-area filter */
 .researchAreaPanel {
-  display: flex;
-  align-items: end;
-  gap: 14px;
-  padding: 18px 20px;
+  min-height: 0;
+  margin-bottom: 20px;
+  padding: 20px 32px;
+}
+
+.researchAreaField {
+  display: grid;
+  gap: 8px;
+  width: min(320px, 100%);
 }
 
 .researchAreaLabel {
@@ -1644,8 +1649,8 @@
 }
 
 .researchAreaSelect {
-  min-width: 250px;
-  min-height: 42px;
+  width: 100%;
+  min-height: 44px;
   padding: 0 36px 0 13px;
   border: 1px solid rgba(203, 213, 225, 0.22);
   border-radius: 10px;
@@ -1662,12 +1667,10 @@
 
 @media (max-width: 560px) {
   .researchAreaPanel {
-    align-items: stretch;
-    flex-direction: column;
+    padding: 18px 20px;
   }
 
-  .researchAreaSelect {
+  .researchAreaField {
     width: 100%;
-    min-width: 0;
   }
 }

@@ -1013,24 +1013,26 @@ function SupervisorPage({
       </div>
 
       <section className={`${styles.panel} ${styles.researchAreaPanel}`}>
-        <label htmlFor="research-area" className={styles.researchAreaLabel}>
-          Research area
-        </label>
+        <div className={styles.researchAreaField}>
+          <label htmlFor="research-area" className={styles.researchAreaLabel}>
+            Research area
+          </label>
 
-        <select
-          id="research-area"
-          className={styles.researchAreaSelect}
-          value={selectedResearchArea}
-          onChange={(event) => setSelectedResearchArea(event.target.value)}
-        >
-          <option value="All areas">All areas</option>
-          <option value="Artificial Intelligence">
-            Artificial Intelligence
-          </option>
-          <option value="Data Science">Data Science</option>
-          <option value="Software Engineering">Software Engineering</option>
-          <option value="Computer Networks">Computer Networks</option>
-        </select>
+          <select
+            id="research-area"
+            className={styles.researchAreaSelect}
+            value={selectedResearchArea}
+            onChange={(event) => setSelectedResearchArea(event.target.value)}
+          >
+            <option value="All areas">All areas</option>
+            <option value="Artificial Intelligence">
+              Artificial Intelligence
+            </option>
+            <option value="Data Science">Data Science</option>
+            <option value="Software Engineering">Software Engineering</option>
+            <option value="Computer Networks">Computer Networks</option>
+          </select>
+        </div>
       </section>
 
       <section className={styles.panel}>
