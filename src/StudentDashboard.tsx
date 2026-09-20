@@ -911,11 +911,15 @@ function SupervisorPage({
 }: Pick<StudentDashboardProps, "accessToken" | "onSignOut">) {
   const [outcome, setOutcome] = useState<SupervisorLoadResult | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [selectedResearchArea, setSelectedResearchArea] = useState("All areas");
 
   useEffect(() => {
     let isCurrent = true;
 
-    getSupervisors(accessToken).then(
+    getSupervisors(
+      accessToken,
+      selectedResearchArea === "All areas" ? undefined : selectedResearchArea,
+    ).then(
       (supervisors) => {
         if (isCurrent) {
           setOutcome({ status: "success", supervisors });
@@ -939,7 +943,7 @@ function SupervisorPage({
     return () => {
       isCurrent = false;
     };
-  }, [accessToken, attempt]);
+  }, [accessToken, attempt, selectedResearchArea]);
 
   if (outcome === null) {
     return (
@@ -1007,6 +1011,27 @@ function SupervisorPage({
           </p>
         </div>
       </div>
+
+      <section className={`${styles.panel} ${styles.researchAreaPanel}`}>
+        <label htmlFor="research-area" className={styles.researchAreaLabel}>
+          Research area
+        </label>
+
+        <select
+          id="research-area"
+          className={styles.researchAreaSelect}
+          value={selectedResearchArea}
+          onChange={(event) => setSelectedResearchArea(event.target.value)}
+        >
+          <option value="All areas">All areas</option>
+          <option value="Artificial Intelligence">
+            Artificial Intelligence
+          </option>
+          <option value="Data Science">Data Science</option>
+          <option value="Software Engineering">Software Engineering</option>
+          <option value="Computer Networks">Computer Networks</option>
+        </select>
+      </section>
 
       <section className={styles.panel}>
         <h2 className={styles.panelTitle}>Available Supervisors</h2>
