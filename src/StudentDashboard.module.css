@@ -1450,3 +1450,98 @@
     width: 100%;
   }
 }
+/* Supervisor browser */
+.supervisorGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.supervisorCard {
+  display: grid;
+  gap: 16px;
+  min-height: 180px;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-glass);
+}
+
+.supervisorCardHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.supervisorCardHeader > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.supervisorCardHeader strong {
+  color: var(--color-text);
+  font-size: 15px;
+}
+
+.supervisorCardHeader small {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.supervisorInitials {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.supervisorArea {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.supervisorCapacity {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.supervisorCapacity strong {
+  color: var(--color-text);
+  font-weight: 600;
+  text-align: right;
+}
+
+@media (max-width: 800px) {
+  .supervisorGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .supervisorCapacity {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .supervisorCapacity strong {
+    text-align: left;
+  }
+}

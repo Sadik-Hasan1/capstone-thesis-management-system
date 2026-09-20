@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { MyGroup } from "./lib/groups";
+import {
+  getSupervisors,
+  SupervisorApiError,
+  type Supervisor,
+} from "./lib/supervisors";
 import styles from "./StudentDashboard.module.css";
 import {
   createGroup,
@@ -862,6 +867,172 @@ function MyGroupPage({
     </>
   );
 }
+type SupervisorLoadResult =
+  | { status: "success"; supervisors: Supervisor[] }
+  | { status: "error"; error: SupervisorApiError };
+
+function SupervisorPage({
+  accessToken,
+  onSignOut,
+}: Pick<StudentDashboardProps, "accessToken" | "onSignOut">) {
+  const [outcome, setOutcome] = useState<SupervisorLoadResult | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    getSupervisors(accessToken).then(
+      (supervisors) => {
+        if (isCurrent) {
+          setOutcome({ status: "success", supervisors });
+        }
+      },
+      (error: unknown) => {
+        if (isCurrent) {
+          setOutcome({
+            status: "error",
+            error:
+              error instanceof SupervisorApiError
+                ? error
+                : new SupervisorApiError(
+                    "Unable to load supervisors. Please try again.",
+                  ),
+          });
+        }
+      },
+    );
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [accessToken, attempt]);
+
+  if (outcome === null) {
+    return (
+      <>
+        <div className={styles.headingRow}>
+          <div>
+            <h1 className={styles.title}>Supervisor Preference</h1>
+            <p className={styles.subtitle}>Loading available supervisors…</p>
+          </div>
+        </div>
+
+        <section className={styles.panel} aria-busy="true">
+          <p className={styles.groupLoading} role="status">
+            <span className={styles.groupSpinner} aria-hidden="true" />
+            Loading supervisors…
+          </p>
+        </section>
+      </>
+    );
+  }
+
+  if (outcome.status === "error") {
+    return (
+      <>
+        <div className={styles.headingRow}>
+          <div>
+            <h1 className={styles.title}>Supervisor Preference</h1>
+            <p className={styles.subtitle}>
+              We could not load available supervisors.
+            </p>
+          </div>
+        </div>
+
+        <section className={styles.panel}>
+          <p className={styles.groupError} role="alert">
+            {outcome.error.message}
+          </p>
+
+          <button
+            type="button"
+            className={styles.groupRetryButton}
+            onClick={
+              outcome.error.status === 401
+                ? onSignOut
+                : () => {
+                    setOutcome(null);
+                    setAttempt((previous) => previous + 1);
+                  }
+            }
+          >
+            {outcome.error.status === 401 ? "Back to sign in" : "Retry"}
+          </button>
+        </section>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className={styles.headingRow}>
+        <div>
+          <h1 className={styles.title}>Supervisor Preference</h1>
+          <p className={styles.subtitle}>
+            Browse supervisors before ranking your three choices.
+          </p>
+        </div>
+      </div>
+
+      <section className={styles.panel}>
+        <h2 className={styles.panelTitle}>Available Supervisors</h2>
+
+        {outcome.supervisors.length === 0 ? (
+          <div className={styles.emptyState}>
+            <p className={styles.emptyTitle}>No supervisors available</p>
+            <p className={styles.emptyDescription}>
+              Try again later or choose a different research area.
+            </p>
+          </div>
+        ) : (
+          <div className={styles.supervisorGrid}>
+            {outcome.supervisors.map((supervisor) => {
+              const availableSlots = Math.max(
+                0,
+                supervisor.capacity - supervisor.current_load,
+              );
+
+              return (
+                <article className={styles.supervisorCard} key={supervisor.id}>
+                  <div className={styles.supervisorCardHeader}>
+                    <span className={styles.supervisorInitials}>
+                      {supervisor.name
+                        .split(/\s+/)
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((part) => part[0])
+                        .join("")
+                        .toUpperCase()}
+                    </span>
+
+                    <span>
+                      <strong>{supervisor.name}</strong>
+                      <small>{supervisor.department}</small>
+                    </span>
+                  </div>
+
+                  <p className={styles.supervisorArea}>
+                    {supervisor.research_areas}
+                  </p>
+
+                  <div className={styles.supervisorCapacity}>
+                    <span>
+                      {supervisor.current_load}/{supervisor.capacity} groups
+                    </span>
+                    <strong>
+                      {availableSlots} slot
+                      {availableSlots === 1 ? "" : "s"} available
+                    </strong>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
 const summaryCards: { title: string; icon: IconName }[] = [
   { title: "Supervisor", icon: "supervisor" },
   { title: "Proposal Status", icon: "proposal" },
@@ -877,9 +1048,9 @@ export default function StudentDashboard({
 }: StudentDashboardProps) {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [chatPanelOpen, setChatPanelOpen] = useState(false);
-  const [activePage, setActivePage] = useState<"dashboard" | "my-group">(
-    "dashboard",
-  );
+  const [activePage, setActivePage] = useState<
+    "dashboard" | "my-group" | "supervisor"
+  >("dashboard");
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
   const [createGroupError, setCreateGroupError] = useState("");
@@ -1039,8 +1210,9 @@ export default function StudentDashboard({
             <button
               type="button"
               className={styles.navItem}
-              disabled
-              title="Supervisor page will be connected later"
+              onClick={() => setActivePage("supervisor")}
+              aria-current={activePage === "supervisor" ? "page" : undefined}
+              title="Supervisor preference"
             >
               <Icon name="supervisor" size={18} />
               <span>Supervisor</span>
@@ -1395,6 +1567,8 @@ export default function StudentDashboard({
                 </section>
               </div>
             </MyGroupPage>
+          ) : activePage === "supervisor" ? (
+            <SupervisorPage accessToken={accessToken} onSignOut={onSignOut} />
           ) : (
             <>
               <div className={styles.headingRow}>
