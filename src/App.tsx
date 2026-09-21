@@ -9,6 +9,7 @@ import ResetPasswordForm from "./ResetPasswordForm";
 import LoginSuccessDialog from "./LoginSuccessDialog";
 import StudentDashboard from "./StudentDashboard";
 import SupervisorDashboard from "./SupervisorDashboard";
+import AdminDashboard from "./AdminDashboard";
 type Theme = "light" | "dark";
 
 function App() {
@@ -97,8 +98,7 @@ function App() {
   }
 
   const nextTheme = theme === "dark" ? "light" : "dark";
-
-  // Development-only UI preview. This does not grant supervisor access.
+  // Development-only UI previews. These do not grant role access.
   if (
     import.meta.env.DEV &&
     window.location.pathname === "/supervisor-preview"
@@ -110,13 +110,24 @@ function App() {
         onToggleTheme={() =>
           setTheme((previous) => (previous === "dark" ? "light" : "dark"))
         }
-        onSignOut={() => {
-          window.location.assign("/");
-        }}
+        onSignOut={() => window.location.assign("/")}
       />
     );
   }
-  if (showDashboard && accessToken && profile?.role === "student") {
+
+  if (import.meta.env.DEV && window.location.pathname === "/admin-preview") {
+    return (
+      <AdminDashboard
+        name="Admin Preview"
+        theme={theme}
+        onToggleTheme={() =>
+          setTheme((previous) => (previous === "dark" ? "light" : "dark"))
+        }
+        onSignOut={() => window.location.assign("/")}
+      />
+    );
+  }
+  if (showDashboard && accessToken && profile && profile.role === "student") {
     return (
       <StudentDashboard
         name={profile.name}
@@ -284,20 +295,19 @@ function App() {
             </p>
           )}
 
-          {showLoginSuccess && accessToken && profile && (
+          {showLoginSuccess && accessToken && profile ? (
             <LoginSuccessDialog
               name={profile.name}
               role={profile.role}
               onClose={() => {
                 setShowLoginSuccess(false);
 
-                if (profile.role === "student") {
+                if (profile?.role === "student") {
                   setShowDashboard(true);
                 }
               }}
             />
-          )}
-
+          ) : null}
           <button
             type="submit"
             className={styles.signInButton}

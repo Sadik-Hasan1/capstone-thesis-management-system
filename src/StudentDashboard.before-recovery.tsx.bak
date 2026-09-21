@@ -1,0 +1,546 @@
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
+import styles from "./StudentDashboard.module.css";
+
+type Theme = "light" | "dark";
+
+type SupervisorDashboardProps = {
+  name: string;
+  theme: Theme;
+  onToggleTheme: () => void;
+  onSignOut: () => void;
+};
+
+type SupervisorPage = "dashboard" | "groups" | "proposals" | "tasks" | "thesis";
+
+type IconName =
+  | "dashboard"
+  | "group"
+  | "supervisor"
+  | "proposal"
+  | "tasks"
+  | "calendar"
+  | "search"
+  | "bell"
+  | "chat"
+  | "sun"
+  | "moon";
+
+function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
+  const paths: Record<IconName, ReactNode> = {
+    dashboard: (
+      <>
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </>
+    ),
+    group: (
+      <>
+        <circle cx="9" cy="7" r="3" />
+        <path d="M3 21v-3a6 6 0 0 1 12 0v3" />
+        <path d="M16 4a3 3 0 0 1 0 6M21 21v-3a6 6 0 0 0-4-5.65" />
+      </>
+    ),
+    supervisor: (
+      <>
+        <path d="m2 9 10-5 10 5-10 5-10-5Z" />
+        <path d="M6 11v6c4 3 8 3 12 0v-6M22 9v7" />
+      </>
+    ),
+    proposal: (
+      <>
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+        <path d="M14 2v6h6M8 13h8M8 17h6" />
+      </>
+    ),
+    tasks: (
+      <>
+        <path d="M4 5h15M4 12h10M4 19h8" />
+        <path d="m16 18 3 3 4-5" />
+      </>
+    ),
+    calendar: (
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M16 3v4M8 3v4M3 11h18M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h.01" />
+      </>
+    ),
+    search: (
+      <>
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-4-4" />
+      </>
+    ),
+    bell: (
+      <>
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+        <path d="M10 21h4" />
+      </>
+    ),
+    chat: (
+      <>
+        <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z" />
+        <path d="M8 10h.01M12 10h.01M16 10h.01" />
+      </>
+    ),
+    sun: (
+      <>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5" />
+      </>
+    ),
+    moon: <path d="M21 12.8A9 9 0 0 1 11.2 3 9 9 0 1 0 21 12.8Z" />,
+  };
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
+
+function EmptyPanel({
+  icon,
+  title,
+  description,
+}: {
+  icon: IconName;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className={styles.emptyState}>
+      <span className={styles.emptyIcon}>
+        <Icon name={icon} size={36} />
+      </span>
+      <p className={styles.emptyTitle}>{title}</p>
+      <p className={styles.emptyDescription}>{description}</p>
+    </div>
+  );
+}
+
+export default function SupervisorDashboard({
+  name,
+  theme,
+  onToggleTheme,
+  onSignOut,
+}: SupervisorDashboardProps) {
+  const [activePage, setActivePage] = useState<SupervisorPage>("dashboard");
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [chatPanelOpen, setChatPanelOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchMessage, setSearchMessage] = useState("");
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase() || "SU";
+  const firstName = name.trim().split(/\s+/)[0] || "Supervisor";
+
+  useEffect(() => {
+    function handleOutsideClick(event: PointerEvent) {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(event.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", handleOutsideClick);
+    return () =>
+      document.removeEventListener("pointerdown", handleOutsideClick);
+  }, []);
+
+  function goTo(page: SupervisorPage) {
+    setActivePage(page);
+    setSearchMessage("");
+  }
+
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const query = searchQuery.trim().toLowerCase();
+    const match = (
+      [
+        ["group", "groups"],
+        ["proposal", "proposals"],
+        ["task", "tasks"],
+        ["thesis", "thesis"],
+        ["dashboard", "dashboard"],
+      ] as const
+    ).find(([word]) => query.includes(word));
+    if (!match) {
+      setSearchMessage("Try groups, proposals, tasks, or thesis.");
+      return;
+    }
+    goTo(match[1]);
+  }
+
+  const navItems: { page: SupervisorPage; label: string; icon: IconName }[] = [
+    { page: "dashboard", label: "Dashboard", icon: "dashboard" },
+    { page: "groups", label: "My Groups", icon: "group" },
+    { page: "proposals", label: "Proposal Review", icon: "proposal" },
+    { page: "tasks", label: "Tasks", icon: "tasks" },
+    { page: "thesis", label: "Thesis Review", icon: "supervisor" },
+  ];
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.container}>
+        <header className={styles.navbar}>
+          <div className={styles.brand}>
+            <span className={styles.logo}>
+              <span className={styles.logoLetter}>P</span>
+            </span>
+            <span>ProjectSphere</span>
+          </div>
+
+          <nav className={styles.navigation} aria-label="Supervisor navigation">
+            {navItems.map((item) => (
+              <button
+                key={item.page}
+                type="button"
+                className={styles.navItem}
+                onClick={() => goTo(item.page)}
+                aria-current={activePage === item.page ? "page" : undefined}
+              >
+                <Icon name={item.icon} size={18} />
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </nav>
+
+          <form
+            className={styles.searchForm}
+            role="search"
+            onSubmit={handleSearch}
+          >
+            <Icon name="search" size={18} />
+            <input
+              type="search"
+              className={styles.searchInput}
+              value={searchQuery}
+              onChange={(event) => {
+                setSearchQuery(event.target.value);
+                setSearchMessage("");
+              }}
+              placeholder="Search workspace"
+              aria-label="Search supervisor workspace"
+            />
+            <button type="submit" className={styles.searchButton}>
+              Search
+            </button>
+            {searchMessage && (
+              <span className={styles.searchMessage} role="status">
+                {searchMessage}
+              </span>
+            )}
+          </form>
+
+          <div className={styles.actions}>
+            <div className={styles.notificationWrapper}>
+              <button
+                type="button"
+                className={`${styles.iconButton} ${styles.notificationButton}`}
+                onClick={() => setNotificationOpen((value) => !value)}
+                aria-label="Open notifications"
+                aria-expanded={notificationOpen}
+              >
+                <Icon name="bell" size={20} />
+                <span className={styles.notificationBadge}>0</span>
+              </button>
+              {notificationOpen && (
+                <div className={styles.notificationMenu} role="menu">
+                  <h3>Notifications</h3>
+                  <p>No new notifications</p>
+                </div>
+              )}
+            </div>
+
+            <div className={styles.profileMenuWrapper} ref={profileMenuRef}>
+              <button
+                type="button"
+                className={`${styles.iconButton} ${styles.avatar}`}
+                onClick={() => setProfileMenuOpen((value) => !value)}
+                aria-label={`Open profile menu for ${name}`}
+                aria-expanded={profileMenuOpen}
+              >
+                {initials}
+              </button>
+              {profileMenuOpen && (
+                <div className={styles.profileMenu} role="menu">
+                  <div className={styles.profileSummary}>
+                    <span className={styles.profileAvatar}>{initials}</span>
+                    <span className={styles.profileIdentity}>
+                      <strong>{name}</strong>
+                      <small>Supervisor</small>
+                    </span>
+                  </div>
+                  <div className={styles.profileDivider} />
+                  <button
+                    type="button"
+                    className={styles.profileMenuItem}
+                    role="menuitem"
+                    onClick={() => {
+                      onToggleTheme();
+                      setProfileMenuOpen(false);
+                    }}
+                  >
+                    <Icon name={theme === "dark" ? "sun" : "moon"} size={19} />
+                    <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.profileMenuItem}
+                    role="menuitem"
+                    disabled
+                    title="Settings will be connected later"
+                  >
+                    <Icon name="supervisor" size={19} />
+                    <span>Profile & settings</span>
+                  </button>
+                  <div className={styles.profileDivider} />
+                  <button
+                    type="button"
+                    className={`${styles.profileMenuItem} ${styles.signOutItem}`}
+                    role="menuitem"
+                    onClick={onSignOut}
+                  >
+                    <span>Sign out</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <main className={styles.content}>
+          {activePage === "dashboard" && (
+            <>
+              <div className={styles.headingRow}>
+                <div>
+                  <h1 className={styles.title}>Welcome back, {firstName}!</h1>
+                  <p className={styles.subtitle}>
+                    Review your assigned groups, proposals, tasks, and thesis
+                    work.
+                  </p>
+                </div>
+                <div className={styles.semester}>
+                  <span className={styles.semesterLabel}>
+                    Supervisor workspace
+                  </span>
+                  <span className={styles.semesterValue}>Overview</span>
+                </div>
+              </div>
+              <div className={styles.statsGrid}>
+                <section className={styles.statCard}>
+                  <div className={styles.statHeader}>
+                    <h2 className={styles.statLabel}>Assigned Groups</h2>
+                    <span className={styles.statIcon}>
+                      <Icon name="group" />
+                    </span>
+                  </div>
+                  <p className={styles.statValue}>—</p>
+                  <p className={styles.statDescription}>
+                    Groups assigned to you will appear here.
+                  </p>
+                </section>
+                <section className={styles.statCard}>
+                  <div className={styles.statHeader}>
+                    <h2 className={styles.statLabel}>Pending Proposals</h2>
+                    <span className={styles.statIcon}>
+                      <Icon name="proposal" />
+                    </span>
+                  </div>
+                  <p className={styles.statValue}>—</p>
+                  <p className={styles.statDescription}>
+                    Student proposals waiting for review.
+                  </p>
+                </section>
+                <section className={styles.statCard}>
+                  <div className={styles.statHeader}>
+                    <h2 className={styles.statLabel}>Open Tasks</h2>
+                    <span className={styles.statIcon}>
+                      <Icon name="tasks" />
+                    </span>
+                  </div>
+                  <p className={styles.statValue}>—</p>
+                  <p className={styles.statDescription}>
+                    Tasks you create for groups will appear here.
+                  </p>
+                </section>
+                <section className={styles.statCard}>
+                  <div className={styles.statHeader}>
+                    <h2 className={styles.statLabel}>Thesis Reviews</h2>
+                    <span className={styles.statIcon}>
+                      <Icon name="supervisor" />
+                    </span>
+                  </div>
+                  <p className={styles.statValue}>—</p>
+                  <p className={styles.statDescription}>
+                    Thesis submissions waiting for your review.
+                  </p>
+                </section>
+              </div>
+              <div className={styles.panelsGrid}>
+                <section className={styles.panel}>
+                  <h2 className={styles.panelTitle}>Recent Proposal Reviews</h2>
+                  <EmptyPanel
+                    icon="proposal"
+                    title="No proposals to review"
+                    description="Pending student proposals will appear here."
+                  />
+                </section>
+                <section className={styles.panel}>
+                  <h2 className={styles.panelTitle}>Assigned Groups</h2>
+                  <EmptyPanel
+                    icon="group"
+                    title="No groups assigned"
+                    description="Groups assigned to you will appear here."
+                  />
+                </section>
+              </div>
+            </>
+          )}
+
+          {activePage === "groups" && (
+            <>
+              <div className={styles.headingRow}>
+                <div>
+                  <h1 className={styles.title}>My Groups</h1>
+                  <p className={styles.subtitle}>
+                    View and manage groups assigned to you.
+                  </p>
+                </div>
+              </div>
+              <section className={styles.panel}>
+                <h2 className={styles.panelTitle}>Assigned Groups</h2>
+                <EmptyPanel
+                  icon="group"
+                  title="No groups assigned"
+                  description="Your assigned groups will appear here after supervisor assignment."
+                />
+              </section>
+            </>
+          )}
+          {activePage === "proposals" && (
+            <>
+              <div className={styles.headingRow}>
+                <div>
+                  <h1 className={styles.title}>Proposal Review</h1>
+                  <p className={styles.subtitle}>
+                    Review proposals submitted by your assigned groups.
+                  </p>
+                </div>
+              </div>
+              <section className={styles.panel}>
+                <h2 className={styles.panelTitle}>Proposal Queue</h2>
+                <EmptyPanel
+                  icon="proposal"
+                  title="No proposals waiting"
+                  description="Submitted proposals will appear here for review."
+                />
+              </section>
+            </>
+          )}
+          {activePage === "tasks" && (
+            <>
+              <div className={styles.headingRow}>
+                <div>
+                  <h1 className={styles.title}>Tasks</h1>
+                  <p className={styles.subtitle}>
+                    Create and monitor tasks for your assigned groups.
+                  </p>
+                </div>
+              </div>
+              <section className={styles.panel}>
+                <h2 className={styles.panelTitle}>Task Management</h2>
+                <EmptyPanel
+                  icon="tasks"
+                  title="No tasks yet"
+                  description="Task creation and progress review will be connected with the backend."
+                />
+              </section>
+            </>
+          )}
+          {activePage === "thesis" && (
+            <>
+              <div className={styles.headingRow}>
+                <div>
+                  <h1 className={styles.title}>Thesis Review</h1>
+                  <p className={styles.subtitle}>
+                    Review final thesis documents from your assigned groups.
+                  </p>
+                </div>
+              </div>
+              <section className={styles.panel}>
+                <h2 className={styles.panelTitle}>Thesis Queue</h2>
+                <EmptyPanel
+                  icon="supervisor"
+                  title="No thesis submissions"
+                  description="Final thesis submissions will appear here for review."
+                />
+              </section>
+            </>
+          )}
+        </main>
+      </div>
+
+      <div className={styles.chatWidget}>
+        {chatPanelOpen && (
+          <section className={styles.chatPanel} aria-labelledby="chat-title">
+            <div className={styles.chatHeader}>
+              <div>
+                <h2 id="chat-title">Student messages</h2>
+                <p>Group conversations</p>
+              </div>
+              <button
+                type="button"
+                className={styles.chatCloseButton}
+                onClick={() => setChatPanelOpen(false)}
+                aria-label="Close chat"
+              >
+                ×
+              </button>
+            </div>
+            <div className={styles.chatEmptyState}>
+              <Icon name="chat" size={34} />
+              <strong>Chat is not connected yet</strong>
+              <p>
+                Messages from assigned groups will appear here after backend
+                integration.
+              </p>
+            </div>
+          </section>
+        )}
+        <button
+          type="button"
+          className={styles.chatFloatingButton}
+          onClick={() => setChatPanelOpen((value) => !value)}
+          aria-label={chatPanelOpen ? "Close messages" : "Open messages"}
+          aria-expanded={chatPanelOpen}
+        >
+          <Icon name="chat" size={24} />
+        </button>
+      </div>
+    </div>
+  );
+}

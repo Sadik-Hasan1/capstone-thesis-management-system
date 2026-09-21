@@ -3,6 +3,9 @@ import type { FormEvent } from "react";
 import styles from "./SupervisorDashboard.module.css";
 import SupervisorGroups from "./SupervisorGroups";
 import SupervisorProposalReview from "./SupervisorProposalReview";
+import SupervisorTasks from "./SupervisorTasks";
+import SupervisorThesisReview from "./SupervisorThesisReview";
+import SupervisorChat from "./SupervisorChat";
 
 type SupervisorDashboardProps = {
   name: string;
@@ -356,36 +359,9 @@ export default function SupervisorDashboard({
             <SupervisorProposalReview onBack={() => navigate("overview")} />
           )}
 
-          {(activePage === "tasks" || activePage === "thesis") && (
-            <>
-              <div className={styles.heading}>
-                <div>
-                  <h1>
-                    {activePage === "tasks"
-                      ? "Task Management"
-                      : "Thesis Reviews"}
-                  </h1>
-                  <p>
-                    {activePage === "tasks"
-                      ? "Manage group tasks and review student submissions."
-                      : "Review final thesis documents from your groups."}
-                  </p>
-                </div>
-              </div>
+          {activePage === "tasks" && <SupervisorTasks />}
 
-              <section className={styles.panel}>
-                <div className={styles.emptyState}>
-                  <Icon name={activePage} />
-                  <strong>
-                    {activePage === "tasks"
-                      ? "Task workspace preview"
-                      : "Thesis review preview"}
-                  </strong>
-                  <p>This section is not connected yet.</p>
-                </div>
-              </section>
-            </>
-          )}
+          {activePage === "thesis" && <SupervisorThesisReview />}
         </main>
       </div>
 
@@ -406,11 +382,7 @@ export default function SupervisorDashboard({
                 <Icon name="close" />
               </button>
             </div>
-            <div className={styles.emptyState}>
-              <Icon name="chat" />
-              <strong>Messages preview</strong>
-              <p>Group conversations are not connected yet.</p>
-            </div>
+            <SupervisorChat />
           </section>
         )}
 
