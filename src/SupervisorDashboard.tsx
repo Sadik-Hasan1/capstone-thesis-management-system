@@ -9,6 +9,7 @@ import SupervisorChat from "./SupervisorChat";
 
 type SupervisorDashboardProps = {
   name: string;
+  accessToken: string;
   theme: "light" | "dark";
   onToggleTheme: () => void;
   onSignOut: () => void;
@@ -62,6 +63,7 @@ const navigation: { page: Page; label: string }[] = [
 
 export default function SupervisorDashboard({
   name,
+  accessToken,
   theme,
   onToggleTheme,
   onSignOut,
@@ -352,11 +354,17 @@ export default function SupervisorDashboard({
           )}
 
           {activePage === "groups" && (
-            <SupervisorGroups onBack={() => navigate("overview")} />
+            <SupervisorGroups
+              accessToken={accessToken}
+              onBack={() => navigate("overview")}
+            />
           )}
 
           {activePage === "proposals" && (
-            <SupervisorProposalReview onBack={() => navigate("overview")} />
+            <SupervisorProposalReview
+              accessToken={accessToken}
+              onBack={() => navigate("overview")}
+            />
           )}
 
           {activePage === "tasks" && <SupervisorTasks />}

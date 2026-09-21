@@ -1,170 +1,88 @@
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "./SupervisorDashboard.module.css";
 
 type SupervisorGroupsProps = {
+  accessToken: string;
   onBack: () => void;
 };
 
-const groups = [
-  {
-    id: 9,
-    name: "ProjectSphere",
-    members: 3,
-    proposal: "Pending review",
-    status: "Active",
-  },
-  {
-    id: 12,
-    name: "DataVision",
-    members: 2,
-    proposal: "Approved",
-    status: "Active",
-  },
-];
+type GroupMember = {
+  id: number;
+  name: string;
+  email: string;
+};
 
-export default function SupervisorGroups({ onBack }: SupervisorGroupsProps) {
-  const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const groupButtons = useRef(new Map<number, HTMLButtonElement>());
+type AssignedGroup = {
+  id: number;
+  name: string | null;
+  join_code: string;
+  leader_id: number;
+  is_locked: boolean;
+  members: GroupMember[];
+};
 
-  const selectedGroup = groups.find((group) => group.id === selectedGroupId);
+const API_BASE_URL = "https://projectsphere-39m1.onrender.com";
 
-  function openGroup(groupId: number) {
-    setSelectedGroupId(groupId);
+export default function SupervisorGroups({
+  accessToken,
+  onBack,
+}: SupervisorGroupsProps) {
+  const [groups, setGroups] = useState<AssignedGroup[]>([]);
+  const [isLoading, setIsLoading] = useState(Boolean(accessToken));
+  const [error, setError] = useState("");
 
-    requestAnimationFrame(() => {
-      headingRef.current?.focus({ preventScroll: true });
-      window.scrollTo({ top: 0, behavior: "auto" });
-    });
-  }
+  useEffect(() => {
+    if (!accessToken) {
+      setIsLoading(false);
+      return;
+    }
 
-  function backToGroups() {
-    const previousId = selectedGroupId;
-    setSelectedGroupId(null);
+    let isCurrent = true;
 
-    requestAnimationFrame(() => {
-      if (previousId !== null) {
-        groupButtons.current.get(previousId)?.focus();
+    async function loadGroups() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/supervisors/me/groups`, {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        });
+
+        const data = (await response.json()) as
+          | AssignedGroup[]
+          | { detail?: string };
+
+        if (!response.ok) {
+          throw new Error(
+            !Array.isArray(data) && data.detail
+              ? data.detail
+              : "Unable to load assigned groups.",
+          );
+        }
+
+        if (isCurrent) {
+          setGroups(data as AssignedGroup[]);
+        }
+      } catch (loadError) {
+        if (isCurrent) {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "Unable to load assigned groups.",
+          );
+        }
+      } finally {
+        if (isCurrent) {
+          setIsLoading(false);
+        }
       }
-    });
-  }
+    }
 
-  if (selectedGroup) {
-    return (
-      <div className={styles.supervisorContent}>
-        <div className={styles.heading}>
-          <div>
-            <p className={styles.eyebrow}>MY GROUPS / GROUP DETAILS</p>
+    void loadGroups();
 
-            <h1 ref={headingRef} tabIndex={-1}>
-              {selectedGroup.name}
-            </h1>
-
-            <p>Group #{selectedGroup.id} · Group overview and submissions.</p>
-          </div>
-
-          <button
-            type="button"
-            className={styles.secondaryButton}
-            onClick={backToGroups}
-          >
-            ← Back to my groups
-          </button>
-        </div>
-
-        <p className={styles.previewNotice}>
-          Sample group preview — these details are not loaded from your account.
-        </p>
-
-        <section className={styles.metricsGrid} aria-label="Group summary">
-          <article className={styles.metricCard}>
-            <span>Group ID</span>
-            <strong>#{selectedGroup.id}</strong>
-            <small>Sample group identifier</small>
-          </article>
-
-          <article className={styles.metricCard}>
-            <span>Members</span>
-            <strong>{selectedGroup.members}</strong>
-            <small>Sample member count</small>
-          </article>
-
-          <article className={styles.metricCard}>
-            <span>Group status</span>
-            <strong>{selectedGroup.status}</strong>
-            <small>Sample group status</small>
-          </article>
-
-          <article className={styles.metricCard}>
-            <span>Proposal</span>
-            <strong>{selectedGroup.proposal}</strong>
-            <small>Sample proposal status</small>
-          </article>
-        </section>
-
-        <div className={styles.groupsGrid}>
-          <section className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <h2>Group Members</h2>
-              <span className={styles.countBadge}>
-                {selectedGroup.members} members
-              </span>
-            </div>
-
-            <div className={styles.emptyState}>
-              <strong>Member details not loaded</strong>
-              <p>
-                Member names, leader information, and contact details will
-                appear when this group is connected.
-              </p>
-            </div>
-          </section>
-
-          <section className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <h2>Proposal Details</h2>
-            </div>
-
-            <div className={styles.emptyState}>
-              <strong>{selectedGroup.proposal}</strong>
-              <p>
-                This is a sample status. Proposal topics, documents, and
-                feedback are not loaded yet.
-              </p>
-            </div>
-          </section>
-
-          <section className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <h2>Tasks & Evidence</h2>
-            </div>
-
-            <div className={styles.emptyState}>
-              <strong>Task details not loaded</strong>
-              <p>
-                Assigned tasks, deadlines, and submitted evidence will appear
-                here when connected.
-              </p>
-            </div>
-          </section>
-
-          <section className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <h2>Final Thesis</h2>
-            </div>
-
-            <div className={styles.emptyState}>
-              <strong>Thesis details not loaded</strong>
-              <p>
-                The group's thesis document and review status will appear here
-                when connected.
-              </p>
-            </div>
-          </section>
-        </div>
-      </div>
-    );
-  }
+    return () => {
+      isCurrent = false;
+    };
+  }, [accessToken]);
 
   return (
     <div className={styles.supervisorContent}>
@@ -172,7 +90,7 @@ export default function SupervisorGroups({ onBack }: SupervisorGroupsProps) {
         <div>
           <p className={styles.eyebrow}>SUPERVISOR PORTAL</p>
           <h1>My Groups</h1>
-          <p>View and explore your group workspace.</p>
+          <p>View the student groups currently assigned to you.</p>
         </div>
 
         <button
@@ -184,72 +102,87 @@ export default function SupervisorGroups({ onBack }: SupervisorGroupsProps) {
         </button>
       </div>
 
-      <p className={styles.previewNotice}>
-        UI preview — the two groups below are sample data, not your live
-        assignments.
-      </p>
-
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <p className={styles.eyebrow}>ASSIGNMENTS PREVIEW</p>
+            <p className={styles.eyebrow}>ASSIGNMENTS</p>
             <h2>Assigned Groups</h2>
           </div>
 
-          <span className={styles.countBadge}>
-            {groups.length} sample groups
-          </span>
+          {!isLoading && !error && (
+            <span className={styles.countBadge}>
+              {groups.length} {groups.length === 1 ? "group" : "groups"}
+            </span>
+          )}
         </div>
 
-        <div className={styles.groupsGrid}>
-          {groups.map((group) => (
-            <article className={styles.groupCard} key={group.id}>
-              <div className={styles.groupCardTop}>
-                <span className={styles.groupInitials} aria-hidden="true">
-                  {group.name.slice(0, 2).toUpperCase()}
-                </span>
+        {!accessToken ? (
+          <div className={styles.emptyState}>
+            <strong>Supervisor sign-in required</strong>
+            <p>
+              Assigned groups will load when a real supervisor account signs in.
+            </p>
+          </div>
+        ) : isLoading ? (
+          <div className={styles.emptyState}>
+            <strong>Loading assigned groups…</strong>
+          </div>
+        ) : error ? (
+          <div className={styles.emptyState}>
+            <strong>Could not load groups</strong>
+            <p>{error}</p>
+          </div>
+        ) : groups.length === 0 ? (
+          <div className={styles.emptyState}>
+            <strong>No groups assigned</strong>
+            <p>Groups assigned to you will appear here.</p>
+          </div>
+        ) : (
+          <div className={styles.groupsGrid}>
+            {groups.map((group) => (
+              <article className={styles.groupCard} key={group.id}>
+                <div className={styles.groupCardTop}>
+                  <span className={styles.groupInitials}>
+                    {(group.name || "Group").slice(0, 2).toUpperCase()}
+                  </span>
 
-                <div>
-                  <h3>{group.name}</h3>
-                  <p>Group #{group.id}</p>
+                  <div>
+                    <h3>{group.name || "Untitled group"}</h3>
+                    <p>Group #{group.id}</p>
+                  </div>
                 </div>
-              </div>
 
-              <div className={styles.groupInfo}>
-                <div>
-                  <span>Members</span>
-                  <strong>{group.members}</strong>
+                <div className={styles.groupInfo}>
+                  <div>
+                    <span>Members</span>
+                    <strong>{group.members.length}</strong>
+                  </div>
+
+                  <div>
+                    <span>Status</span>
+                    <strong className={styles.activeText}>
+                      {group.is_locked ? "Locked" : "Open"}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Join code</span>
+                    <strong>{group.join_code}</strong>
+                  </div>
                 </div>
 
-                <div>
-                  <span>Status</span>
-                  <strong className={styles.activeText}>{group.status}</strong>
-                </div>
-
-                <div>
-                  <span>Proposal</span>
-                  <strong>{group.proposal}</strong>
-                </div>
-              </div>
-
-              <button
-                ref={(element) => {
-                  if (element) {
-                    groupButtons.current.set(group.id, element);
-                  } else {
-                    groupButtons.current.delete(group.id);
-                  }
-                }}
-                type="button"
-                className={styles.primaryButton}
-                onClick={() => openGroup(group.id)}
-                aria-label={`View details for ${group.name}`}
-              >
-                View group details
-              </button>
-            </article>
-          ))}
-        </div>
+                <button
+                  type="button"
+                  className={styles.primaryButton}
+                  disabled
+                  title="Group details will be connected later"
+                >
+                  View group details
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

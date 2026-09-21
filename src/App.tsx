@@ -106,6 +106,7 @@ function App() {
     return (
       <SupervisorDashboard
         name="Supervisor Preview"
+        accessToken=""
         theme={theme}
         onToggleTheme={() =>
           setTheme((previous) => (previous === "dark" ? "light" : "dark"))
@@ -127,29 +128,60 @@ function App() {
       />
     );
   }
-  if (showDashboard && accessToken && profile && profile.role === "student") {
-    return (
-      <StudentDashboard
-        name={profile.name}
-        accessToken={accessToken}
-        theme={theme}
-        onToggleTheme={() =>
-          setTheme((previous) => (previous === "dark" ? "light" : "dark"))
-        }
-        onSignOut={() => {
-          setShowDashboard(false);
-          setShowLoginSuccess(false);
-          setAccessToken("");
-          setProfile(null);
-          setError("");
-          setShowRegister(false);
-          setShowForgot(false);
-          setShowReset(false);
-          setResetToken("");
-          window.history.replaceState(null, "", "/");
-        }}
-      />
-    );
+  if (showDashboard && accessToken && profile) {
+    const signOut = () => {
+      setShowDashboard(false);
+      setShowLoginSuccess(false);
+      setAccessToken("");
+      setProfile(null);
+      setError("");
+      setShowRegister(false);
+      setShowForgot(false);
+      setShowReset(false);
+      setResetToken("");
+      window.history.replaceState(null, "", "/");
+    };
+
+    if (profile.role === "student") {
+      return (
+        <StudentDashboard
+          name={profile.name}
+          accessToken={accessToken}
+          theme={theme}
+          onToggleTheme={() =>
+            setTheme((previous) => (previous === "dark" ? "light" : "dark"))
+          }
+          onSignOut={signOut}
+        />
+      );
+    }
+
+    if (profile.role === "supervisor") {
+      return (
+        <SupervisorDashboard
+          name={profile.name}
+          accessToken={accessToken}
+          theme={theme}
+          onToggleTheme={() =>
+            setTheme((previous) => (previous === "dark" ? "light" : "dark"))
+          }
+          onSignOut={signOut}
+        />
+      );
+    }
+
+    if (profile.role === "admin") {
+      return (
+        <AdminDashboard
+          name={profile.name}
+          theme={theme}
+          onToggleTheme={() =>
+            setTheme((previous) => (previous === "dark" ? "light" : "dark"))
+          }
+          onSignOut={signOut}
+        />
+      );
+    }
   }
   return (
     <main className={styles.page}>
@@ -302,9 +334,7 @@ function App() {
               onClose={() => {
                 setShowLoginSuccess(false);
 
-                if (profile?.role === "student") {
-                  setShowDashboard(true);
-                }
+                setShowDashboard(true);
               }}
             />
           ) : null}

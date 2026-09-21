@@ -1,108 +1,226 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import styles from "./SupervisorDashboard.module.css";
 
 type SupervisorProposalReviewProps = {
+  accessToken: string;
   onBack: () => void;
 };
 
-type ReviewDraft = {
-  decision: "approve" | "reject";
-  topicId: string;
-  feedback: string;
-  deadline: string;
-  suggestedArea: string;
+type ProposalTopic = {
+  id: number;
+  title: string;
+  file_url: string | null;
+  assigned_by_supervisor: boolean;
 };
 
-const proposals = [
-  {
-    id: 9,
-    group: "ProjectSphere",
-    title: "AI-Powered Capstone & Thesis Management System",
-    topicId: "sample-topic-9",
-  },
-  {
-    id: 12,
-    group: "DataVision",
-    title: "Student Performance Analytics Platform",
-    topicId: "sample-topic-12",
-  },
-];
+type Proposal = {
+  id: number;
+  group_id: number;
+  round_number: number;
+  status: string;
+  feedback: string | null;
+  resubmission_deadline: string | null;
+  suggested_area: string | null;
+  topics: ProposalTopic[];
+  duplicate_warning?: string | null;
+};
 
-function emptyDraft(): ReviewDraft {
-  return {
-    decision: "approve",
-    topicId: "",
-    feedback: "",
-    deadline: "",
-    suggestedArea: "",
-  };
+const API_BASE_URL = "https://projectsphere-39m1.onrender.com";
+
+function getErrorMessage(data: unknown, fallback: string) {
+  if (
+    data &&
+    typeof data === "object" &&
+    "detail" in data &&
+    typeof data.detail === "string"
+  ) {
+    return data.detail;
+  }
+
+  return fallback;
 }
 
 export default function SupervisorProposalReview({
+  accessToken,
   onBack,
 }: SupervisorProposalReviewProps) {
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [draft, setDraft] = useState<ReviewDraft>(emptyDraft);
-  const [savedDrafts, setSavedDrafts] = useState<Record<number, ReviewDraft>>(
-    {},
-  );
+  const [proposals, setProposals] = useState<Proposal[]>([]);
+  const [isLoading, setIsLoading] = useState(Boolean(accessToken));
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [selectedProposalId, setSelectedProposalId] = useState<number | null>(
+    null,
+  );
+  const [approvedTopicId, setApprovedTopicId] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [suggestedArea, setSuggestedArea] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [actionMessage, setActionMessage] = useState("");
 
-  const selected = proposals.find((proposal) => proposal.id === selectedId);
-
-  function openReview(id: number) {
-    setSelectedId(id);
-    setDraft(savedDrafts[id] ?? emptyDraft());
-    setError("");
-    setMessage("");
-  }
-
-  function updateDraft(changes: Partial<ReviewDraft>) {
-    setDraft((previous) => ({ ...previous, ...changes }));
-    setError("");
-    setMessage("");
-  }
-
-  function savePreview(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    setMessage("");
-
-    if (!selected) return;
-
-    if (draft.decision === "approve" && !draft.topicId) {
-      setError("Select the topic you want to approve.");
+  useEffect(() => {
+    if (!accessToken) {
+      setIsLoading(false);
       return;
     }
 
-    if (draft.decision === "reject") {
-      if (!draft.feedback.trim()) {
-        setError("Write feedback explaining the changes needed.");
-        return;
-      }
+    let isCurrent = true;
 
-      const deadlineTime = new Date(draft.deadline).getTime();
+    async function loadProposals() {
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/proposals/pending-review`,
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+            },
+          },
+        );
 
-      if (!Number.isFinite(deadlineTime) || deadlineTime <= Date.now()) {
-        setError("Choose a resubmission deadline in the future.");
-        return;
+        const data = (await response.json()) as
+          | Proposal[]
+          | { detail?: string };
+
+        if (!response.ok) {
+          throw new Error(getErrorMessage(data, "Unable to load proposals."));
+        }
+
+        if (isCurrent) {
+          setProposals(data as Proposal[]);
+        }
+      } catch (loadError) {
+        if (isCurrent) {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "Unable to load proposals.",
+          );
+        }
+      } finally {
+        if (isCurrent) {
+          setIsLoading(false);
+        }
       }
     }
 
-    setSavedDrafts((previous) => ({
-      ...previous,
-      [selected.id]: {
-        ...draft,
-        feedback: draft.feedback.trim(),
-        suggestedArea: draft.suggestedArea.trim(),
-      },
-    }));
+    void loadProposals();
 
-    setMessage(
-      "Review draft saved in this preview only. Nothing was sent to the group.",
-    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [accessToken]);
+
+  function openReview(proposal: Proposal) {
+    setSelectedProposalId(proposal.id);
+    setApprovedTopicId(String(proposal.topics[0]?.id ?? ""));
+    setFeedback("");
+    setDeadline("");
+    setSuggestedArea("");
+    setActionMessage("");
+    setError("");
+  }
+
+  function closeReview() {
+    setSelectedProposalId(null);
+    setActionMessage("");
+  }
+
+  async function approveProposal() {
+    if (!selectedProposalId || !approvedTopicId || isSubmitting) return;
+
+    setIsSubmitting(true);
+    setError("");
+    setActionMessage("");
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/proposals/${selectedProposalId}/approve`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            approved_topic_id: Number(approvedTopicId),
+          }),
+        },
+      );
+
+      const data = (await response.json()) as {
+        message?: string;
+        detail?: string;
+      };
+
+      if (!response.ok) {
+        throw new Error(getErrorMessage(data, "Unable to approve proposal."));
+      }
+
+      setProposals((previous) =>
+        previous.filter((proposal) => proposal.id !== selectedProposalId),
+      );
+      setActionMessage(data.message || "Proposal approved.");
+      setSelectedProposalId(null);
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "Unable to approve proposal.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function requestRevision(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!selectedProposalId || !deadline || isSubmitting) return;
+
+    setIsSubmitting(true);
+    setError("");
+    setActionMessage("");
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/proposals/${selectedProposalId}/reject`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            feedback,
+            resubmission_deadline: new Date(deadline).toISOString(),
+            suggested_area: suggestedArea.trim() || null,
+          }),
+        },
+      );
+
+      const data = (await response.json()) as {
+        message?: string;
+        detail?: string;
+      };
+
+      if (!response.ok) {
+        throw new Error(getErrorMessage(data, "Unable to request revision."));
+      }
+
+      setProposals((previous) =>
+        previous.filter((proposal) => proposal.id !== selectedProposalId),
+      );
+      setActionMessage(data.message || "Revision requested.");
+      setSelectedProposalId(null);
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "Unable to request revision.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -110,231 +228,227 @@ export default function SupervisorProposalReview({
       <div className={styles.heading}>
         <div>
           <p className={styles.eyebrow}>SUPERVISOR PORTAL</p>
-          <h1>{selected ? "Review proposal" : "Proposal Reviews"}</h1>
-          <p>
-            {selected
-              ? `${selected.group} · Group #${selected.id}`
-              : "Review student topics and provide clear feedback."}
-          </p>
+          <h1>Proposal Reviews</h1>
+          <p>Review submitted student proposal topics and provide feedback.</p>
         </div>
 
         <button
           type="button"
           className={styles.secondaryButton}
-          onClick={() => {
-            if (selected) {
-              setSelectedId(null);
-              setError("");
-              setMessage("");
-            } else {
-              onBack();
-            }
-          }}
+          onClick={onBack}
         >
-          {selected ? "← Back to proposals" : "← Back to dashboard"}
+          ← Back to dashboard
         </button>
       </div>
 
-      <p className={styles.previewNotice}>
-        Sample proposals for UI preview. Saved drafts reset when this page
-        unmounts or reloads. No review is submitted to the server.
-      </p>
+      <section className={styles.panel}>
+        <div className={styles.panelHeader}>
+          <div>
+            <p className={styles.eyebrow}>REVIEW QUEUE</p>
+            <h2>Pending Proposals</h2>
+          </div>
 
-      {!selected ? (
-        <section className={styles.panel}>
-          <div className={styles.panelHeader}>
-            <div>
-              <p className={styles.eyebrow}>REVIEW QUEUE</p>
-              <h2>Sample proposals</h2>
-            </div>
-
+          {!isLoading && !error && (
             <span className={styles.countBadge}>
-              {proposals.length} proposals
+              {proposals.length} pending
             </span>
-          </div>
-
-          <div className={styles.proposalList}>
-            {proposals.map((proposal) => (
-              <article className={styles.proposalCard} key={proposal.id}>
-                <div>
-                  <p className={styles.proposalGroup}>
-                    {proposal.group} · Group #{proposal.id}
-                  </p>
-
-                  <h3>{proposal.title}</h3>
-
-                  <p className={styles.proposalMeta}>
-                    Round 1 · 1 sample topic
-                    {savedDrafts[proposal.id] ? " · Preview draft saved" : ""}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  className={styles.primaryButton}
-                  onClick={() => openReview(proposal.id)}
-                >
-                  {savedDrafts[proposal.id]
-                    ? "Continue review"
-                    : "Review proposal"}
-                </button>
-              </article>
-            ))}
-          </div>
-        </section>
-      ) : (
-        <div className={styles.reviewLayout}>
-          <section className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <div>
-                <p className={styles.eyebrow}>SUBMITTED TOPIC</p>
-                <h2>Proposal details</h2>
-              </div>
-
-              <span className={styles.countBadge}>Round 1</span>
-            </div>
-
-            <div className={styles.reviewTopic}>
-              <span className={styles.eyebrow}>SAMPLE TOPIC 01</span>
-              <h3>{selected.title}</h3>
-              <p>
-                The student’s abstract and supporting document will appear here
-                when proposal data is connected.
-              </p>
-            </div>
-
-            <div className={styles.reviewDocument}>
-              <div>
-                <strong>Proposal document</strong>
-                <p>No document is attached to this sample.</p>
-              </div>
-
-              <button type="button" className={styles.secondaryButton} disabled>
-                Open document
-              </button>
-            </div>
-          </section>
-
-          <section className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <div>
-                <p className={styles.eyebrow}>YOUR REVIEW</p>
-                <h2>Review decision</h2>
-              </div>
-            </div>
-
-            <form className={styles.reviewForm} onSubmit={savePreview}>
-              <div className={styles.reviewField}>
-                <label htmlFor="review-decision">Decision</label>
-                <select
-                  id="review-decision"
-                  value={draft.decision}
-                  onChange={(event) =>
-                    updateDraft({
-                      decision:
-                        event.target.value === "approve" ? "approve" : "reject",
-                    })
-                  }
-                >
-                  <option value="approve">Approve a topic</option>
-                  <option value="reject">Request revision</option>
-                </select>
-              </div>
-
-              {draft.decision === "approve" ? (
-                <div className={styles.reviewField}>
-                  <label htmlFor="review-topic">Topic to approve</label>
-                  <select
-                    id="review-topic"
-                    value={draft.topicId}
-                    onChange={(event) =>
-                      updateDraft({ topicId: event.target.value })
-                    }
-                    required
-                  >
-                    <option value="">Select a topic</option>
-                    <option value={selected.topicId}>{selected.title}</option>
-                  </select>
-                  <small>Choose one submitted topic for approval.</small>
-                </div>
-              ) : (
-                <>
-                  <div className={styles.reviewField}>
-                    <label htmlFor="review-feedback">Feedback</label>
-                    <textarea
-                      id="review-feedback"
-                      value={draft.feedback}
-                      onChange={(event) =>
-                        updateDraft({ feedback: event.target.value })
-                      }
-                      rows={5}
-                      placeholder="Explain what the group should improve."
-                      required
-                    />
-                  </div>
-
-                  <div className={styles.reviewField}>
-                    <label htmlFor="review-deadline">
-                      Resubmission deadline
-                    </label>
-                    <input
-                      id="review-deadline"
-                      type="datetime-local"
-                      value={draft.deadline}
-                      onChange={(event) =>
-                        updateDraft({ deadline: event.target.value })
-                      }
-                      required
-                    />
-                    <small>Uses your device’s local time.</small>
-                  </div>
-
-                  <div className={styles.reviewField}>
-                    <label htmlFor="review-area">
-                      Suggested research area · Optional
-                    </label>
-                    <input
-                      id="review-area"
-                      type="text"
-                      value={draft.suggestedArea}
-                      onChange={(event) =>
-                        updateDraft({ suggestedArea: event.target.value })
-                      }
-                      placeholder="For example, Data Science"
-                    />
-                  </div>
-                </>
-              )}
-
-              {error && (
-                <p className={styles.reviewError} role="alert">
-                  {error}
-                </p>
-              )}
-
-              {message && (
-                <p className={styles.reviewSuccess} role="status">
-                  {message}
-                </p>
-              )}
-
-              <div className={styles.reviewActions}>
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  onClick={() => setSelectedId(null)}
-                >
-                  Cancel
-                </button>
-
-                <button type="submit" className={styles.primaryButton}>
-                  Save preview draft
-                </button>
-              </div>
-            </form>
-          </section>
+          )}
         </div>
-      )}
+
+        {actionMessage && (
+          <p className={styles.actionMessage} role="status">
+            {actionMessage}
+          </p>
+        )}
+
+        {!accessToken ? (
+          <div className={styles.emptyState}>
+            <strong>Supervisor sign-in required</strong>
+            <p>Pending proposals load for a signed-in supervisor account.</p>
+          </div>
+        ) : isLoading ? (
+          <div className={styles.emptyState}>
+            <strong>Loading pending proposals…</strong>
+          </div>
+        ) : error && selectedProposalId === null ? (
+          <div className={styles.emptyState}>
+            <strong>Could not load proposals</strong>
+            <p>{error}</p>
+          </div>
+        ) : proposals.length === 0 ? (
+          <div className={styles.emptyState}>
+            <strong>No proposals to review</strong>
+            <p>Pending student proposals will appear here.</p>
+          </div>
+        ) : (
+          <div className={styles.proposalList}>
+            {proposals.map((proposal) => {
+              const isReviewing = selectedProposalId === proposal.id;
+
+              return (
+                <article className={styles.proposalCard} key={proposal.id}>
+                  <div>
+                    <p className={styles.proposalGroup}>
+                      Group #{proposal.group_id} · Round {proposal.round_number}
+                    </p>
+
+                    <h3>
+                      {proposal.topics[0]?.title || "Untitled proposal topic"}
+                    </h3>
+
+                    <p className={styles.proposalMeta}>
+                      {proposal.topics.length} topic
+                      {proposal.topics.length === 1 ? "" : "s"} · Status:{" "}
+                      {proposal.status}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    className={styles.primaryButton}
+                    onClick={() => openReview(proposal)}
+                    disabled={isSubmitting}
+                  >
+                    {isReviewing ? "Reviewing" : "Review proposal"}
+                  </button>
+
+                  {isReviewing && (
+                    <div className={styles.proposalReviewPanel}>
+                      <div className={styles.reviewPanelHeader}>
+                        <h4>Review Group #{proposal.group_id}</h4>
+
+                        <button
+                          type="button"
+                          className={styles.reviewCloseButton}
+                          onClick={closeReview}
+                          disabled={isSubmitting}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+
+                      {error && (
+                        <p className={styles.reviewError} role="alert">
+                          {error}
+                        </p>
+                      )}
+
+                      <label
+                        className={styles.reviewLabel}
+                        htmlFor="approved-topic"
+                      >
+                        Approve a topic
+                      </label>
+
+                      <select
+                        id="approved-topic"
+                        className={styles.reviewInput}
+                        value={approvedTopicId}
+                        onChange={(event) =>
+                          setApprovedTopicId(event.target.value)
+                        }
+                        disabled={isSubmitting || proposal.topics.length === 0}
+                      >
+                        {proposal.topics.length === 0 ? (
+                          <option value="">No topics submitted</option>
+                        ) : (
+                          proposal.topics.map((topic) => (
+                            <option key={topic.id} value={topic.id}>
+                              {topic.title}
+                            </option>
+                          ))
+                        )}
+                      </select>
+
+                      <button
+                        type="button"
+                        className={styles.primaryButton}
+                        onClick={() => void approveProposal()}
+                        disabled={
+                          isSubmitting ||
+                          !approvedTopicId ||
+                          proposal.topics.length === 0
+                        }
+                      >
+                        {isSubmitting ? "Saving…" : "Approve selected topic"}
+                      </button>
+
+                      <form
+                        className={styles.revisionForm}
+                        onSubmit={requestRevision}
+                      >
+                        <h4>Request revision</h4>
+
+                        <label
+                          className={styles.reviewLabel}
+                          htmlFor="feedback"
+                        >
+                          Feedback
+                        </label>
+
+                        <textarea
+                          id="feedback"
+                          className={styles.reviewInput}
+                          value={feedback}
+                          onChange={(event) => setFeedback(event.target.value)}
+                          placeholder="Explain what the group should revise"
+                          rows={4}
+                          required
+                          disabled={isSubmitting}
+                        />
+
+                        <label
+                          className={styles.reviewLabel}
+                          htmlFor="deadline"
+                        >
+                          Resubmission deadline
+                        </label>
+
+                        <input
+                          id="deadline"
+                          type="datetime-local"
+                          className={styles.reviewInput}
+                          value={deadline}
+                          onChange={(event) => setDeadline(event.target.value)}
+                          required
+                          disabled={isSubmitting}
+                        />
+
+                        <label
+                          className={styles.reviewLabel}
+                          htmlFor="suggested-area"
+                        >
+                          Suggested area <span>(optional)</span>
+                        </label>
+
+                        <input
+                          id="suggested-area"
+                          type="text"
+                          className={styles.reviewInput}
+                          value={suggestedArea}
+                          onChange={(event) =>
+                            setSuggestedArea(event.target.value)
+                          }
+                          placeholder="For example: Data Science"
+                          disabled={isSubmitting}
+                        />
+
+                        <button
+                          type="submit"
+                          className={styles.revisionButton}
+                          disabled={isSubmitting}
+                        >
+                          {isSubmitting ? "Saving…" : "Send revision request"}
+                        </button>
+                      </form>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
