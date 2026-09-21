@@ -1021,3 +1021,63 @@
   color: #86efac;
   font-weight: 700;
 }
+.taskPageGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 20px;
+}
+
+.taskForm,
+.taskList {
+  display: grid;
+  gap: 12px;
+}
+
+.taskMessage {
+  margin: 0 0 16px;
+  color: #86efac;
+  font-weight: 700;
+}
+
+.taskCard {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px;
+  border: 1px solid rgba(203, 213, 225, 0.16);
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.42);
+}
+
+.taskCard h3 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 17px;
+}
+
+.taskCard p,
+.taskCard span {
+  margin: 8px 0 0;
+  color: #b8c2d9;
+  font-size: 14px;
+}
+
+.taskCard span {
+  flex: 0 0 auto;
+  margin: 0;
+  color: #c4b5fd;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .taskPageGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .taskCard {
+    flex-direction: column;
+  }
+}

@@ -1,158 +1,210 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import styles from "./SupervisorDashboard.module.css";
 
+type SupervisorTasksProps = {
+  accessToken: string;
+};
+
+type Group = {
+  id: number;
+  name: string | null;
+};
+
 type Task = {
   id: number;
-  groupId: number;
+  group_id: number;
   title: string;
   description: string;
   deadline: string;
-  referenceName: string;
-  submissionCount: number;
+  reference_file_url: string | null;
 };
 
-type TaskForm = {
-  groupId: string;
-  title: string;
-  description: string;
-  deadline: string;
-};
+const API_BASE_URL = "https://projectsphere-39m1.onrender.com";
 
-const sampleGroups = [
-  { id: 9, name: "ProjectSphere", approved: false },
-  { id: 12, name: "DataVision", approved: true },
-];
+function getErrorMessage(data: unknown, fallback: string) {
+  if (
+    data &&
+    typeof data === "object" &&
+    "detail" in data &&
+    typeof data.detail === "string"
+  ) {
+    return data.detail;
+  }
 
-function emptyForm(): TaskForm {
-  return {
-    groupId: "",
-    title: "",
-    description: "",
-    deadline: "",
-  };
+  return fallback;
 }
 
-export default function SupervisorTasks() {
+export default function SupervisorTasks({ accessToken }: SupervisorTasksProps) {
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [selectedGroupId, setSelectedGroupId] = useState("");
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [form, setForm] = useState<TaskForm>(emptyForm);
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [isLoadingGroups, setIsLoadingGroups] = useState(Boolean(accessToken));
+  const [isLoadingTasks, setIsLoadingTasks] = useState(false);
+  const [isCreatingTask, setIsCreatingTask] = useState(false);
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskDescription, setTaskDescription] = useState("");
+  const [taskDeadline, setTaskDeadline] = useState("");
   const [referenceFile, setReferenceFile] = useState<File | null>(null);
-  const [deleteId, setDeleteId] = useState<number | null>(null);
-  const [submissionTaskId, setSubmissionTaskId] = useState<number | null>(null);
-  const [filter, setFilter] = useState("");
-  const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const visibleTasks = tasks.filter(
-    (task) => !filter || task.groupId === Number(filter),
-  );
+  useEffect(() => {
+    if (!accessToken) {
+      setIsLoadingGroups(false);
+      return;
+    }
 
-  const submissionTask = tasks.find((task) => task.id === submissionTaskId);
+    let isCurrent = true;
 
-  function closeForm() {
-    setFormOpen(false);
-    setEditingId(null);
-    setReferenceFile(null);
-    setError("");
-  }
+    async function loadGroups() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/supervisors/me/groups`, {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        });
 
-  function startCreate() {
-    setForm(emptyForm());
-    setEditingId(null);
-    setReferenceFile(null);
-    setError("");
-    setMessage("");
-    setFormOpen(true);
-  }
+        const data = (await response.json()) as Group[] | { detail?: string };
 
-  function startEdit(task: Task) {
-    setForm({
-      groupId: String(task.groupId),
-      title: task.title,
-      description: task.description,
-      deadline: task.deadline,
-    });
-    setEditingId(task.id);
-    setReferenceFile(null);
-    setError("");
-    setMessage("");
-    setFormOpen(true);
-  }
+        if (!response.ok) {
+          throw new Error(
+            getErrorMessage(data, "Unable to load assigned groups."),
+          );
+        }
 
-  function saveTask(event: FormEvent<HTMLFormElement>) {
+        if (isCurrent) {
+          const loadedGroups = data as Group[];
+          setGroups(loadedGroups);
+
+          if (loadedGroups.length > 0) {
+            setSelectedGroupId(String(loadedGroups[0].id));
+          }
+        }
+      } catch (loadError) {
+        if (isCurrent) {
+          setMessage(
+            loadError instanceof Error
+              ? loadError.message
+              : "Unable to load assigned groups.",
+          );
+        }
+      } finally {
+        if (isCurrent) {
+          setIsLoadingGroups(false);
+        }
+      }
+    }
+
+    void loadGroups();
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [accessToken]);
+
+  useEffect(() => {
+    if (!accessToken || !selectedGroupId) {
+      setTasks([]);
+      return;
+    }
+
+    let isCurrent = true;
+
+    async function loadTasks() {
+      setIsLoadingTasks(true);
+      setMessage("");
+
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/groups/${selectedGroupId}/tasks`,
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+            },
+          },
+        );
+
+        const data = (await response.json()) as Task[] | { detail?: string };
+
+        if (!response.ok) {
+          throw new Error(getErrorMessage(data, "Unable to load tasks."));
+        }
+
+        if (isCurrent) {
+          setTasks(data as Task[]);
+        }
+      } catch (loadError) {
+        if (isCurrent) {
+          setMessage(
+            loadError instanceof Error
+              ? loadError.message
+              : "Unable to load tasks.",
+          );
+        }
+      } finally {
+        if (isCurrent) {
+          setIsLoadingTasks(false);
+        }
+      }
+    }
+
+    void loadTasks();
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [accessToken, selectedGroupId]);
+
+  async function handleCreateTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError("");
 
-    const group = sampleGroups.find((item) => item.id === Number(form.groupId));
+    if (!selectedGroupId || isCreatingTask) return;
 
-    if (!group?.approved) {
-      setError("Select a group with an approved proposal.");
-      return;
-    }
+    setIsCreatingTask(true);
+    setMessage("");
 
-    if (!form.title.trim() || !form.description.trim()) {
-      setError("Enter a task title and description.");
-      return;
-    }
+    try {
+      const formData = new FormData();
+      formData.append("title", taskTitle.trim());
+      formData.append("description", taskDescription.trim());
+      formData.append("deadline", new Date(taskDeadline).toISOString());
 
-    const deadlineTime = new Date(form.deadline).getTime();
-    const existing = tasks.find((task) => task.id === editingId);
-    const deadlineChanged = !existing || existing.deadline !== form.deadline;
+      if (referenceFile) {
+        formData.append("reference_file", referenceFile);
+      }
 
-    if (
-      !Number.isFinite(deadlineTime) ||
-      (deadlineChanged && deadlineTime <= Date.now())
-    ) {
-      setError("Choose a future deadline.");
-      return;
-    }
-
-    if (editingId !== null) {
-      setTasks((previous) =>
-        previous.map((task) =>
-          task.id === editingId
-            ? {
-                ...task,
-                title: form.title.trim(),
-                description: form.description.trim(),
-                deadline: form.deadline,
-              }
-            : task,
-        ),
-      );
-      setMessage("Task updated in this preview.");
-    } else {
-      setTasks((previous) => [
-        ...previous,
+      const response = await fetch(
+        `${API_BASE_URL}/groups/${selectedGroupId}/tasks`,
         {
-          id: Math.max(0, ...previous.map((task) => task.id)) + 1,
-          groupId: group.id,
-          title: form.title.trim(),
-          description: form.description.trim(),
-          deadline: form.deadline,
-          referenceName: referenceFile?.name ?? "",
-          submissionCount: 0,
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: formData,
         },
-      ]);
-      setMessage("Task created in this preview. No notification was sent.");
+      );
+
+      const data = (await response.json()) as Task | { detail?: string };
+
+      if (!response.ok) {
+        throw new Error(getErrorMessage(data, "Unable to create task."));
+      }
+
+      setTasks((previous) => [...previous, data as Task]);
+      setTaskTitle("");
+      setTaskDescription("");
+      setTaskDeadline("");
+      setReferenceFile(null);
+      setMessage("Task created successfully.");
+    } catch (createError) {
+      setMessage(
+        createError instanceof Error
+          ? createError.message
+          : "Unable to create task.",
+      );
+    } finally {
+      setIsCreatingTask(false);
     }
-
-    closeForm();
-  }
-
-  function deleteTask(id: number) {
-    const task = tasks.find((item) => item.id === id);
-
-    if (!task || task.submissionCount > 0) return;
-
-    setTasks((previous) => previous.filter((item) => item.id !== id));
-    setDeleteId(null);
-
-    if (submissionTaskId === id) setSubmissionTaskId(null);
-
-    setMessage("Task removed from this preview.");
   }
 
   return (
@@ -160,307 +212,169 @@ export default function SupervisorTasks() {
       <div className={styles.heading}>
         <div>
           <p className={styles.eyebrow}>SUPERVISOR PORTAL</p>
-          <h1>Task Management</h1>
-          <p>Assign work, set deadlines, and review group submissions.</p>
+          <h1>Tasks</h1>
+          <p>Create and manage tasks for your assigned student groups.</p>
         </div>
-
-        <button
-          type="button"
-          className={styles.primaryButton}
-          onClick={startCreate}
-        >
-          + Create task
-        </button>
       </div>
 
-      <p className={styles.previewNotice}>
-        UI preview with sample groups. Tasks reset when you leave this page or
-        reload. Files are not uploaded.
-      </p>
-
-      {message && (
-        <p className={styles.reviewSuccess} role="status">
-          {message}
-        </p>
-      )}
-
-      {formOpen && (
-        <section
-          className={styles.panel}
-          style={{ marginBlock: 24 }}
-          aria-labelledby="task-form-heading"
-        >
-          <div className={styles.panelHeader}>
-            <div>
-              <p className={styles.eyebrow}>TASK DETAILS</p>
-              <h2 id="task-form-heading">
-                {editingId !== null ? "Edit task" : "Create a task"}
-              </h2>
-            </div>
-
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              onClick={closeForm}
-            >
-              Cancel
-            </button>
+      {!accessToken ? (
+        <section className={styles.panel}>
+          <div className={styles.emptyState}>
+            <strong>Supervisor sign-in required</strong>
+            <p>Tasks load for a signed-in supervisor account.</p>
           </div>
-
-          <form className={styles.reviewForm} onSubmit={saveTask}>
-            <div className={styles.reviewLayout}>
-              <div className={styles.reviewField}>
-                <label htmlFor="task-group">Assign to group</label>
-                <select
-                  id="task-group"
-                  value={form.groupId}
-                  disabled={editingId !== null}
-                  onChange={(event) =>
-                    setForm({ ...form, groupId: event.target.value })
-                  }
-                  required
-                >
-                  <option value="">Select a group</option>
-                  {sampleGroups.map((group) => (
-                    <option
-                      key={group.id}
-                      value={group.id}
-                      disabled={!group.approved}
-                    >
-                      {group.name}
-                      {group.approved
-                        ? " — Approved proposal"
-                        : " — Proposal approval required"}
-                    </option>
-                  ))}
-                </select>
-                <small>Tasks require an approved proposal.</small>
-              </div>
-
-              <div className={styles.reviewField}>
-                <label htmlFor="task-deadline">Deadline</label>
-                <input
-                  id="task-deadline"
-                  type="datetime-local"
-                  value={form.deadline}
-                  onChange={(event) =>
-                    setForm({ ...form, deadline: event.target.value })
-                  }
-                  required
-                />
-                <small>Uses your device’s local time.</small>
+        </section>
+      ) : isLoadingGroups ? (
+        <section className={styles.panel}>
+          <div className={styles.emptyState}>
+            <strong>Loading assigned groups…</strong>
+          </div>
+        </section>
+      ) : groups.length === 0 ? (
+        <section className={styles.panel}>
+          <div className={styles.emptyState}>
+            <strong>No groups assigned</strong>
+            <p>A task can be created after a group is assigned to you.</p>
+          </div>
+        </section>
+      ) : (
+        <div className={styles.taskPageGrid}>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <p className={styles.eyebrow}>CREATE TASK</p>
+                <h2>New task</h2>
               </div>
             </div>
 
-            <div className={styles.reviewField}>
-              <label htmlFor="task-title">Task title</label>
+            <form className={styles.taskForm} onSubmit={handleCreateTask}>
+              <label className={styles.reviewLabel} htmlFor="task-group">
+                Assigned group
+              </label>
+
+              <select
+                id="task-group"
+                className={styles.reviewInput}
+                value={selectedGroupId}
+                onChange={(event) => setSelectedGroupId(event.target.value)}
+                disabled={isCreatingTask}
+              >
+                {groups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name || "Untitled group"} · Group #{group.id}
+                  </option>
+                ))}
+              </select>
+
+              <label className={styles.reviewLabel} htmlFor="task-title">
+                Task title
+              </label>
+
               <input
                 id="task-title"
                 type="text"
-                value={form.title}
-                onChange={(event) =>
-                  setForm({ ...form, title: event.target.value })
-                }
-                placeholder="For example, Prepare the literature review"
+                className={styles.reviewInput}
+                value={taskTitle}
+                onChange={(event) => setTaskTitle(event.target.value)}
+                placeholder="For example: Submit literature review"
                 required
+                disabled={isCreatingTask}
               />
-            </div>
 
-            <div className={styles.reviewField}>
-              <label htmlFor="task-description">Instructions</label>
+              <label className={styles.reviewLabel} htmlFor="task-description">
+                Description
+              </label>
+
               <textarea
                 id="task-description"
+                className={styles.reviewInput}
+                value={taskDescription}
+                onChange={(event) => setTaskDescription(event.target.value)}
+                placeholder="Describe the expected work"
                 rows={5}
-                value={form.description}
-                onChange={(event) =>
-                  setForm({ ...form, description: event.target.value })
-                }
-                placeholder="Describe the expected work and deliverables."
                 required
+                disabled={isCreatingTask}
               />
+
+              <label className={styles.reviewLabel} htmlFor="task-deadline">
+                Deadline
+              </label>
+
+              <input
+                id="task-deadline"
+                type="datetime-local"
+                className={styles.reviewInput}
+                value={taskDeadline}
+                onChange={(event) => setTaskDeadline(event.target.value)}
+                required
+                disabled={isCreatingTask}
+              />
+
+              <label className={styles.reviewLabel} htmlFor="task-file">
+                Reference file <span>(optional)</span>
+              </label>
+
+              <input
+                id="task-file"
+                type="file"
+                className={styles.reviewInput}
+                onChange={(event) =>
+                  setReferenceFile(event.target.files?.[0] ?? null)
+                }
+                disabled={isCreatingTask}
+              />
+
+              <button
+                type="submit"
+                className={styles.primaryButton}
+                disabled={isCreatingTask}
+              >
+                {isCreatingTask ? "Creating…" : "Create task"}
+              </button>
+            </form>
+          </section>
+
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <p className={styles.eyebrow}>TASK LIST</p>
+                <h2>Group tasks</h2>
+              </div>
+
+              <span className={styles.countBadge}>{tasks.length} tasks</span>
             </div>
 
-            {editingId === null && (
-              <div className={styles.reviewField}>
-                <label htmlFor="task-reference">
-                  Reference file · Optional
-                </label>
-                <input
-                  id="task-reference"
-                  type="file"
-                  onChange={(event) =>
-                    setReferenceFile(event.target.files?.[0] ?? null)
-                  }
-                />
-                <small>Preview records the filename only.</small>
-              </div>
-            )}
-
-            {error && (
-              <p className={styles.reviewError} role="alert">
-                {error}
+            {message && (
+              <p className={styles.taskMessage} role="status">
+                {message}
               </p>
             )}
 
-            <div className={styles.reviewActions}>
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                onClick={closeForm}
-              >
-                Cancel
-              </button>
-              <button type="submit" className={styles.primaryButton}>
-                {editingId !== null
-                  ? "Save preview changes"
-                  : "Create preview task"}
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
-      <section className={styles.panel} style={{ marginTop: 24 }}>
-        <div className={styles.panelHeader}>
-          <div>
-            <p className={styles.eyebrow}>ASSIGNED WORK</p>
-            <h2>Tasks ({visibleTasks.length})</h2>
-          </div>
-
-          <div className={styles.reviewField}>
-            <label htmlFor="task-filter">Filter by group</label>
-            <select
-              id="task-filter"
-              value={filter}
-              onChange={(event) => setFilter(event.target.value)}
-            >
-              <option value="">All groups</option>
-              {sampleGroups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {visibleTasks.length === 0 ? (
-          <div className={styles.emptyState}>
-            <strong>No tasks to display</strong>
-            <p>Create a preview task for a group with an approved proposal.</p>
-          </div>
-        ) : (
-          <div className={styles.proposalList}>
-            {visibleTasks.map((task) => (
-              <article className={styles.groupCard} key={task.id}>
-                <div className={styles.panelHeader}>
-                  <div>
-                    <p className={styles.proposalGroup}>
-                      {
-                        sampleGroups.find((group) => group.id === task.groupId)
-                          ?.name
-                      }
-                    </p>
-                    <h3 style={{ margin: 0 }}>{task.title}</h3>
-                  </div>
-
-                  <span className={styles.countBadge}>
-                    {new Date(task.deadline).getTime() < Date.now()
-                      ? "Overdue"
-                      : "Open"}
-                  </span>
-                </div>
-
-                <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                  {task.description}
-                </p>
-
-                <p className={styles.proposalMeta}>
-                  Deadline: {new Date(task.deadline).toLocaleString()}
-                </p>
-
-                {task.referenceName && (
-                  <p className={styles.proposalMeta}>
-                    Reference: {task.referenceName} · Not uploaded
-                  </p>
-                )}
-
-                <div className={styles.reviewActions} style={{ marginTop: 20 }}>
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={() => setSubmissionTaskId(task.id)}
-                  >
-                    Submissions ({task.submissionCount})
-                  </button>
-
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={() => startEdit(task)}
-                  >
-                    Edit task
-                  </button>
-
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    disabled={task.submissionCount > 0}
-                    onClick={() => setDeleteId(task.id)}
-                  >
-                    Delete
-                  </button>
-                </div>
-
-                {deleteId === task.id && (
-                  <div style={{ marginTop: 18 }}>
-                    <p>Delete “{task.title}” from this preview?</p>
-                    <div className={styles.reviewActions}>
-                      <button
-                        type="button"
-                        className={styles.secondaryButton}
-                        onClick={() => setDeleteId(null)}
-                      >
-                        Keep task
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.secondaryButton}
-                        onClick={() => deleteTask(task.id)}
-                      >
-                        Confirm delete
-                      </button>
+            {isLoadingTasks ? (
+              <div className={styles.emptyState}>
+                <strong>Loading tasks…</strong>
+              </div>
+            ) : tasks.length === 0 ? (
+              <div className={styles.emptyState}>
+                <strong>No tasks yet</strong>
+                <p>Create the first task for this group.</p>
+              </div>
+            ) : (
+              <div className={styles.taskList}>
+                {tasks.map((task) => (
+                  <article className={styles.taskCard} key={task.id}>
+                    <div>
+                      <h3>{task.title}</h3>
+                      <p>{task.description}</p>
                     </div>
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
 
-      {submissionTask && (
-        <section className={styles.panel} style={{ marginTop: 24 }}>
-          <div className={styles.panelHeader}>
-            <div>
-              <p className={styles.eyebrow}>SUBMISSIONS</p>
-              <h2>{submissionTask.title}</h2>
-            </div>
-
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              onClick={() => setSubmissionTaskId(null)}
-            >
-              Close
-            </button>
-          </div>
-
-          <div className={styles.emptyState}>
-            <strong>No submissions in this preview</strong>
-            <p>Student evidence will appear here when connected.</p>
-          </div>
-        </section>
+                    <span>Due {new Date(task.deadline).toLocaleString()}</span>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       )}
     </div>
   );

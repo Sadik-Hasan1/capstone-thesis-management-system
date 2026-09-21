@@ -367,9 +367,13 @@ export default function SupervisorDashboard({
             />
           )}
 
-          {activePage === "tasks" && <SupervisorTasks />}
+          {activePage === "tasks" && (
+            <SupervisorTasks accessToken={accessToken} />
+          )}
 
-          {activePage === "thesis" && <SupervisorThesisReview />}
+          {activePage === "thesis" && (
+            <SupervisorThesisReview accessToken={accessToken} />
+          )}
         </main>
       </div>
 
