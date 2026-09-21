@@ -8,6 +8,7 @@ import ForgotPasswordForm from "./ForgotPasswordForm";
 import ResetPasswordForm from "./ResetPasswordForm";
 import LoginSuccessDialog from "./LoginSuccessDialog";
 import StudentDashboard from "./StudentDashboard";
+import SupervisorDashboard from "./SupervisorDashboard";
 type Theme = "light" | "dark";
 
 function App() {
@@ -96,6 +97,25 @@ function App() {
   }
 
   const nextTheme = theme === "dark" ? "light" : "dark";
+
+  // Development-only UI preview. This does not grant supervisor access.
+  if (
+    import.meta.env.DEV &&
+    window.location.pathname === "/supervisor-preview"
+  ) {
+    return (
+      <SupervisorDashboard
+        name="Supervisor Preview"
+        theme={theme}
+        onToggleTheme={() =>
+          setTheme((previous) => (previous === "dark" ? "light" : "dark"))
+        }
+        onSignOut={() => {
+          window.location.assign("/");
+        }}
+      />
+    );
+  }
   if (showDashboard && accessToken && profile?.role === "student") {
     return (
       <StudentDashboard
