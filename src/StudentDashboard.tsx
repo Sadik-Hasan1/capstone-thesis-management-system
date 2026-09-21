@@ -8,6 +8,7 @@ import {
   type Supervisor,
 } from "./lib/supervisors";
 import styles from "./StudentDashboard.module.css";
+import StudentSettings from "./StudentSettings";
 import { ProposalApiError, submitProposal } from "./lib/proposals";
 import {
   createGroup,
@@ -1247,6 +1248,7 @@ export default function StudentDashboard({
     | "progress"
     | "thesis-repository"
     | "tasks"
+    | "settings"
   >("dashboard");
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
@@ -1717,8 +1719,10 @@ export default function StudentDashboard({
                     type="button"
                     className={styles.profileMenuItem}
                     role="menuitem"
-                    disabled
-                    title="Profile page will be connected later"
+                    onClick={() => {
+                      setActivePage("settings");
+                      setProfileMenuOpen(false);
+                    }}
                   >
                     <svg
                       width="19"
@@ -1754,8 +1758,10 @@ export default function StudentDashboard({
                     type="button"
                     className={styles.profileMenuItem}
                     role="menuitem"
-                    disabled
-                    title="Settings page will be connected later"
+                    onClick={() => {
+                      setActivePage("settings");
+                      setProfileMenuOpen(false);
+                    }}
                   >
                     <svg
                       width="19"
@@ -1831,7 +1837,14 @@ export default function StudentDashboard({
         </header>
 
         <main className={styles.content}>
-          {activePage === "my-group" ? (
+          {activePage === "settings" ? (
+            <StudentSettings
+              name={name}
+              theme={theme}
+              onToggleTheme={onToggleTheme}
+              onBack={() => setActivePage("dashboard")}
+            />
+          ) : activePage === "my-group" ? (
             <MyGroupPage
               key={groupRefreshKey}
               accessToken={accessToken}
