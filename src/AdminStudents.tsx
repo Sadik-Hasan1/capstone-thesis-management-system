@@ -13,41 +13,7 @@ type Student = {
   active: boolean;
 };
 
-const initialStudents: Student[] = [
-  {
-    id: 1,
-    name: "Sadik Hasan",
-    email: "sadik@example.edu",
-    studentId: "2021-1-60-001",
-    department: "CSE",
-    level: "3",
-    term: "2",
-    section: "A",
-    active: true,
-  },
-  {
-    id: 2,
-    name: "Afsana Rahman",
-    email: "afsana@example.edu",
-    studentId: "2021-1-60-002",
-    department: "CSE",
-    level: "3",
-    term: "2",
-    section: "A",
-    active: true,
-  },
-  {
-    id: 3,
-    name: "Imran Hossain",
-    email: "imran@example.edu",
-    studentId: "2021-1-60-003",
-    department: "CSE",
-    level: "3",
-    term: "2",
-    section: "A",
-    active: false,
-  },
-];
+const initialStudents: Student[] = [];
 
 function initials(name: string) {
   return (

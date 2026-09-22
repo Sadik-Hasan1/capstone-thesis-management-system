@@ -14,26 +14,7 @@ type Thesis = {
   escalationNote: string;
 };
 
-const initialTheses: Thesis[] = [
-  {
-    id: 1,
-    title: "AI-Powered Capstone & Thesis Management System",
-    group: "ProjectSphere · Group #9",
-    supervisor: "Dr. Amina Rahman",
-    status: "Escalated",
-    submitted: "Today",
-    escalationNote: "Supervisor requested administrative review.",
-  },
-  {
-    id: 2,
-    title: "Student Performance Analytics Platform",
-    group: "DataVision · Group #12",
-    supervisor: "Dr. Nusrat Jahan",
-    status: "Approved",
-    submitted: "Yesterday",
-    escalationNote: "",
-  },
-];
+const initialTheses: Thesis[] = [];
 
 function actionLabel(action: ThesisAction) {
   if (action === "publish") return "Publish";

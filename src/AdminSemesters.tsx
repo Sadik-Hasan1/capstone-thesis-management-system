@@ -18,24 +18,7 @@ type SemesterForm = {
   autoDeleteDays: string;
 };
 
-const initialSemesters: Semester[] = [
-  {
-    id: 1,
-    name: "Spring 2026",
-    groupDeadline: "2026-10-15T23:59",
-    finalDeadline: "2026-12-20T23:59",
-    autoDeleteDays: 30,
-    active: true,
-  },
-  {
-    id: 2,
-    name: "Fall 2025",
-    groupDeadline: "2025-04-15T23:59",
-    finalDeadline: "2025-06-20T23:59",
-    autoDeleteDays: 30,
-    active: false,
-  },
-];
+const initialSemesters: Semester[] = [];
 
 function emptyForm(): SemesterForm {
   return {

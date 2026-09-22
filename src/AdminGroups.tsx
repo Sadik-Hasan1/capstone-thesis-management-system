@@ -19,44 +19,9 @@ type SupervisorOption = {
   currentLoad: number;
 };
 
-const sampleSupervisors: SupervisorOption[] = [
-  { id: 1, name: "Dr. Amina Rahman", capacity: 4, currentLoad: 2 },
-  { id: 2, name: "Dr. Farhan Ahmed", capacity: 3, currentLoad: 3 },
-  { id: 3, name: "Dr. Nusrat Jahan", capacity: 5, currentLoad: 1 },
-];
+const sampleSupervisors: SupervisorOption[] = [];
 
-const initialGroups: GroupRecord[] = [
-  {
-    id: 9,
-    name: "ProjectSphere",
-    memberCount: 3,
-    locked: true,
-    atRisk: false,
-    assignedSupervisorId: null,
-    preferences: ["Dr. Amina Rahman", "Dr. Nusrat Jahan", "Dr. Farhan Ahmed"],
-    deadline: "",
-  },
-  {
-    id: 12,
-    name: "DataVision",
-    memberCount: 2,
-    locked: true,
-    atRisk: false,
-    assignedSupervisorId: 1,
-    preferences: ["Dr. Amina Rahman", "Dr. Nusrat Jahan"],
-    deadline: "",
-  },
-  {
-    id: 15,
-    name: "NextGen Research",
-    memberCount: 1,
-    locked: false,
-    atRisk: true,
-    assignedSupervisorId: null,
-    preferences: [],
-    deadline: "",
-  },
-];
+const initialGroups: GroupRecord[] = [];
 
 export default function AdminGroups() {
   const [groups, setGroups] = useState(initialGroups);
@@ -110,7 +75,7 @@ export default function AdminGroups() {
       selectedSupervisor.currentLoad >= selectedSupervisor.capacity &&
       selectedGroup.assignedSupervisorId !== selectedSupervisor.id
     ) {
-      setError("This sample supervisor is already at full capacity.");
+      setError("This supervisor is already at full capacity.");
       return;
     }
 
