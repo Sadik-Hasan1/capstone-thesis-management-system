@@ -21,13 +21,58 @@ type AdminPage =
   | "semesters"
   | "theses";
 
-const navigation: { page: AdminPage; label: string }[] = [
-  { page: "overview", label: "Overview" },
-  { page: "supervisors", label: "Supervisors" },
-  { page: "students", label: "Students" },
-  { page: "groups", label: "Groups" },
-  { page: "semesters", label: "Semesters" },
-  { page: "theses", label: "Thesis Oversight" },
+type AdminIconName =
+  | "overview"
+  | "supervisors"
+  | "students"
+  | "groups"
+  | "semesters"
+  | "theses";
+
+function AdminIcon({ name }: { name: AdminIconName }) {
+  const icons: Record<AdminIconName, string> = {
+    overview: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+
+    supervisors: "M2 8l10-5 10 5-10 5L2 8Z M6 10v5c3 2 9 2 12 0v-5 M22 8v6",
+
+    students: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0",
+
+    groups:
+      "M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 21v-3a6 6 0 0 1 12 0v3 M16 4a3 3 0 0 1 0 6 M21 21v-3a6 6 0 0 0-4-5.6",
+
+    semesters: "M4 5h16v15H4z M8 3v4M16 3v4M4 10h16",
+
+    theses: "M4 4h16v16H4z M8 8h8M8 12h8M8 16h5",
+  };
+
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={icons[name]} />
+    </svg>
+  );
+}
+
+const navigation: {
+  page: AdminPage;
+  label: string;
+  icon: AdminIconName;
+}[] = [
+  { page: "overview", label: "Overview", icon: "overview" },
+  { page: "supervisors", label: "Supervisors", icon: "supervisors" },
+  { page: "students", label: "Students", icon: "students" },
+  { page: "groups", label: "Groups", icon: "groups" },
+  { page: "semesters", label: "Semesters", icon: "semesters" },
+  { page: "theses", label: "Thesis Oversight", icon: "theses" },
 ];
 
 export default function AdminDashboard({
@@ -66,9 +111,11 @@ export default function AdminDashboard({
                 className={
                   activePage === item.page ? styles.navActive : styles.navItem
                 }
+                aria-current={activePage === item.page ? "page" : undefined}
                 onClick={() => setActivePage(item.page)}
               >
-                {item.label}
+                <AdminIcon name={item.icon} />
+                <span>{item.label}</span>
               </button>
             ))}
           </nav>
@@ -166,15 +213,18 @@ export default function AdminDashboard({
                   >
                     1. Add supervisors
                   </button>
+
                   <button
                     type="button"
                     onClick={() => setActivePage("students")}
                   >
                     2. Import students
                   </button>
+
                   <button type="button" onClick={() => setActivePage("groups")}>
                     3. Assign groups
                   </button>
+
                   <button
                     type="button"
                     onClick={() => setActivePage("semesters")}
@@ -194,7 +244,7 @@ export default function AdminDashboard({
 
               <div className={styles.emptyState}>
                 <strong>This workspace is ready for UI setup</strong>
-                <p></p>
+                <p>More administrative tools will appear here.</p>
               </div>
             </section>
           )}

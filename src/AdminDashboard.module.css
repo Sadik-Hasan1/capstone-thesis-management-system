@@ -1143,3 +1143,13 @@
     width: 100%;
   }
 }
+.navItem,
+.navActive {
+  gap: 10px !important;
+}
+
+.navItem svg,
+.navActive svg {
+  display: block;
+  flex: 0 0 18px;
+}
