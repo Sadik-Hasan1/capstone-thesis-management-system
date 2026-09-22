@@ -146,10 +146,15 @@ export default function SupervisorDashboard({
     <div className={styles.supervisorShell} data-theme={theme}>
       <div className={styles.container}>
         <header className={styles.supervisorNavbar}>
-          <div className={styles.supervisorBrand}>
+          <button
+            type="button"
+            className={styles.supervisorBrand}
+            onClick={() => navigate("overview")}
+            aria-label="Go to supervisor overview"
+          >
             <span className={styles.supervisorLogo}>P</span>
             <span>ProjectSphere</span>
-          </div>
+          </button>
 
           <nav
             className={styles.supervisorNavigation}
@@ -176,27 +181,82 @@ export default function SupervisorDashboard({
           <form
             className={styles.searchForm}
             role="search"
+            data-searching={search.trim() ? "true" : "false"}
             onSubmit={handleSearch}
           >
             <Icon name="search" />
+
             <input
               className={styles.searchInput}
               type="search"
-              aria-label="Search supervisor pages"
-              placeholder="Search pages"
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
                 setSearchMessage("");
               }}
+              placeholder="Search groups, proposals, tasks..."
+              aria-label="Search supervisor groups, proposals, and tasks"
             />
-            <button className={styles.searchButton} type="submit">
-              Search
+
+            <button
+              type="button"
+              className={styles.searchClear}
+              aria-label="Clear search"
+              onClick={() => {
+                setSearch("");
+                setSearchMessage("");
+              }}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
             </button>
+
+            <button
+              type="submit"
+              className={styles.searchButton}
+              aria-label="Search"
+            >
+              <Icon name="search" />
+            </button>
+
+            <div className={styles.searchSuggestions}>
+              <p>Quick access</p>
+
+              <button type="button" onClick={() => navigate("overview")}>
+                Dashboard
+              </button>
+
+              <button type="button" onClick={() => navigate("groups")}>
+                My Groups
+              </button>
+
+              <button type="button" onClick={() => navigate("proposals")}>
+                Proposal Reviews
+              </button>
+
+              <button type="button" onClick={() => navigate("tasks")}>
+                Tasks
+              </button>
+
+              <button type="button" onClick={() => navigate("thesis")}>
+                Thesis Reviews
+              </button>
+            </div>
+
             {searchMessage && (
-              <p className={styles.searchMessage} role="status">
+              <span className={styles.searchMessage} role="status">
                 {searchMessage}
-              </p>
+              </span>
             )}
           </form>
 

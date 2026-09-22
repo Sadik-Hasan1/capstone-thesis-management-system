@@ -22,31 +22,6 @@ type NewSupervisorForm = {
   capacity: string;
 };
 
-const initialSupervisors: Supervisor[] = [
-  {
-    id: 1,
-    name: "Dr. Amina Rahman",
-    email: "amina.rahman@example.edu",
-    department: "CSE",
-    researchArea: "Artificial Intelligence",
-    capacity: 4,
-    currentLoad: 2,
-    capacityOverride: 0,
-    status: "Active",
-  },
-  {
-    id: 2,
-    name: "Dr. Farhan Ahmed",
-    email: "farhan.ahmed@example.edu",
-    department: "CSE",
-    researchArea: "Data Science",
-    capacity: 3,
-    currentLoad: 3,
-    capacityOverride: 0,
-    status: "Active",
-  },
-];
-
 function emptyForm(): NewSupervisorForm {
   return {
     name: "",
@@ -70,7 +45,7 @@ function initials(name: string) {
 }
 
 export default function AdminSupervisorManagement() {
-  const [supervisors, setSupervisors] = useState(initialSupervisors);
+  const [supervisors, setSupervisors] = useState<Supervisor[]>([]);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<NewSupervisorForm>(emptyForm);
   const [overrideDrafts, setOverrideDrafts] = useState<Record<number, string>>(

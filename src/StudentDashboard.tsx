@@ -1326,6 +1326,49 @@ export default function StudentDashboard({
       return;
     }
 
+    const pageMatches = [
+      { keywords: ["dashboard", "home"], page: "dashboard" as const },
+      { keywords: ["my group", "group"], page: "my-group" as const },
+      { keywords: ["supervisor"], page: "supervisor" as const },
+      {
+        keywords: ["proposal", "research", "proposal status", "research area"],
+        page: "proposal" as const,
+      },
+      {
+        keywords: ["final thesis"],
+        page: "final-thesis" as const,
+      },
+      {
+        keywords: ["evidence", "evidence submission"],
+        page: "evidence" as const,
+      },
+      {
+        keywords: ["progress", "overall progress"],
+        page: "progress" as const,
+      },
+      {
+        keywords: ["task", "tasks", "pending tasks"],
+        page: "tasks" as const,
+      },
+      {
+        keywords: ["thesis repository", "repository"],
+        page: "thesis-repository" as const,
+      },
+    ];
+
+    const matchedPage = pageMatches.find((item) =>
+      item.keywords.some(
+        (keyword) => keyword.includes(query) || query.includes(keyword),
+      ),
+    );
+
+    if (matchedPage) {
+      setActivePage(matchedPage.page);
+      setSearchQuery("");
+      setSearchMessage("");
+      return;
+    }
+
     const searchableSections = Array.from(
       document.querySelectorAll<HTMLElement>("[data-dashboard-search]"),
     );
@@ -1441,12 +1484,17 @@ export default function StudentDashboard({
     <div className={styles.page}>
       <div className={styles.container}>
         <header className={styles.navbar}>
-          <div className={styles.brand}>
+          <button
+            type="button"
+            className={styles.brand}
+            onClick={() => setActivePage("dashboard")}
+            aria-label="Go to dashboard"
+          >
             <span className={styles.logo}>
               <span className={styles.logoLetter}>P</span>
             </span>
             <span>ProjectSphere</span>
-          </div>
+          </button>
 
           <nav className={styles.navigation} aria-label="Student navigation">
             <button
@@ -1629,30 +1677,105 @@ export default function StudentDashboard({
                 setSearchQuery(event.target.value);
                 setSearchMessage("");
               }}
-              placeholder="Search dashboard"
-              aria-label="Search dashboard"
-              list="dashboard-search-options"
+              placeholder="Search thesis papers, groups..."
+              aria-label="Search thesis papers, groups, and supervisors"
               className={styles.searchInput}
             />
 
-            <datalist id="dashboard-search-options">
-              <option value="My Group" />
-              <option value="Supervisor" />
-              <option value="Proposal" />
-              <option value="Research Area" />
-              <option value="Final Thesis" />
-              <option value="Evidence Submission" />
-              <option value="Progress" />
-              <option value="Thesis Repository" />
-              <option value="Proposal Status" />
-              <option value="Overall Progress" />
-              <option value="Pending Tasks" />
-              <option value="Upcoming Deadlines" />
-            </datalist>
-
-            <button type="submit" className={styles.searchButton}>
-              Search
+            <button
+              type="button"
+              className={styles.searchClear}
+              aria-label="Clear search"
+              onClick={() => {
+                setSearchQuery("");
+                setSearchMessage("");
+              }}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
             </button>
+
+            <button
+              type="submit"
+              className={styles.searchButton}
+              aria-label="Search"
+            >
+              <Icon name="search" size={17} />
+            </button>
+
+            <div className={styles.searchSuggestions}>
+              <p>Quick access</p>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePage("my-group");
+                  setSearchQuery("");
+                }}
+              >
+                My Group
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePage("supervisor");
+                  setSearchQuery("");
+                }}
+              >
+                Supervisor
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePage("proposal");
+                  setSearchQuery("");
+                }}
+              >
+                Proposal & Research
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePage("tasks");
+                  setSearchQuery("");
+                }}
+              >
+                Tasks
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePage("progress");
+                  setSearchQuery("");
+                }}
+              >
+                Progress
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePage("thesis-repository");
+                  setSearchQuery("");
+                }}
+              >
+                Thesis Repository
+              </button>
+            </div>
 
             {searchMessage && (
               <span className={styles.searchMessage} role="status">
@@ -1784,8 +1907,10 @@ export default function StudentDashboard({
                     type="button"
                     className={styles.profileMenuItem}
                     role="menuitem"
-                    disabled
-                    title="Change password will be connected later"
+                    onClick={() => {
+                      setActivePage("settings");
+                      setProfileMenuOpen(false);
+                    }}
                   >
                     <svg
                       width="19"

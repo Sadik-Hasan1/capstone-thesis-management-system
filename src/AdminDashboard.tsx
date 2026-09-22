@@ -83,7 +83,6 @@ export default function AdminDashboard({
 }: AdminDashboardProps) {
   const [activePage, setActivePage] = useState<AdminPage>("overview");
   const [profileOpen, setProfileOpen] = useState(false);
-
   const initials =
     name
       .trim()
@@ -98,10 +97,15 @@ export default function AdminDashboard({
     <div className={styles.shell} data-theme={theme}>
       <div className={styles.container}>
         <header className={styles.navbar}>
-          <div className={styles.brand}>
+          <button
+            type="button"
+            className={styles.brand}
+            onClick={() => setActivePage("overview")}
+            aria-label="Go to admin overview"
+          >
             <span className={styles.logo}>P</span>
             <span>ProjectSphere</span>
-          </div>
+          </button>
 
           <nav className={styles.navigation} aria-label="Admin navigation">
             {navigation.map((item) => (

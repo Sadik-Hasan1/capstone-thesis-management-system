@@ -81,7 +81,12 @@
   font-weight: 800;
   white-space: nowrap;
 }
-
+.brand {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
 .logo {
   display: grid;
   width: 40px;
@@ -1152,4 +1157,165 @@
 .navActive svg {
   display: block;
   flex: 0 0 18px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: "Jaro", sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.logo {
+  font-family: "Jaro", sans-serif;
+  font-weight: 900;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: "Jaro", sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.logo {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border-radius: 17px;
+  background: linear-gradient(135deg, #a855f7, #7c3aed);
+  color: #fff;
+  font-family: "Jaro", sans-serif;
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1;
+}
+.brand {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--text) !important;
+  font-family: "Jaro", sans-serif !important;
+  font-size: 25px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  text-align: left !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+
+.logo {
+  display: grid !important;
+  width: 48px !important;
+  height: 48px !important;
+  place-items: center !important;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, #a855f7, #7c3aed) !important;
+  color: #fff !important;
+  font-family: "Jaro", sans-serif !important;
+  font-size: 27px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+}
+.shell[data-theme="light"] .brand {
+  color: #172033 !important;
+}
+/* Admin light-mode contrast fix */
+.shell[data-theme="light"] {
+  --text: #172033;
+  --muted: #4b5563;
+  --border: rgba(71, 85, 105, 0.22);
+}
+
+.shell[data-theme="light"] .eyebrow {
+  color: #6d28d9 !important;
+}
+
+.shell[data-theme="light"] .navItem {
+  color: #4b5563 !important;
+}
+
+.shell[data-theme="light"] .navActive {
+  color: #5b21b6 !important;
+}
+
+.shell[data-theme="light"] .safeText,
+.shell[data-theme="light"] .statusActive {
+  color: #15803d !important;
+  background: rgba(22, 163, 74, 0.14) !important;
+}
+
+.shell[data-theme="light"] .riskText,
+.shell[data-theme="light"] .statusPending {
+  color: #a16207 !important;
+  background: rgba(217, 119, 6, 0.14) !important;
+}
+
+.shell[data-theme="light"] .thesisGroup,
+.shell[data-theme="light"] .linkButton {
+  color: #6d28d9 !important;
+}
+
+.shell[data-theme="light"] .profileMenu .signOut {
+  color: #b91c1c !important;
+}
+
+.shell[data-theme="light"] .errorMessage {
+  color: #b91c1c !important;
+  background: rgba(220, 38, 38, 0.08) !important;
+}
+
+.shell[data-theme="light"] .successMessage {
+  color: #15803d !important;
+  background: rgba(22, 163, 74, 0.08) !important;
+}
+
+.shell[data-theme="light"] .escalationNote strong {
+  color: #a16207 !important;
+}
+
+.shell[data-theme="light"] .groupCardInfo,
+.shell[data-theme="light"] .thesisMeta,
+.shell[data-theme="light"] .detailList span {
+  color: #4b5563 !important;
+}
+.shell[data-theme="light"] .adminSearchForm {
+  background: rgba(255, 255, 255, 0.72) !important;
+  border-color: rgba(71, 85, 105, 0.22) !important;
+  box-shadow: 0 8px 22px rgba(71, 85, 105, 0.12) !important;
+}
+
+.shell[data-theme="light"] .adminSearchForm input {
+  color: #172033 !important;
+}
+
+.shell[data-theme="light"] .adminSearchForm input::placeholder {
+  color: #64748b !important;
+}
+
+.shell[data-theme="light"] .adminSearchClear {
+  color: #64748b !important;
 }
