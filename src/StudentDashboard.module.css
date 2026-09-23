@@ -749,6 +749,7 @@
   color: var(--color-on-primary);
   font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .searchMessage {
@@ -1973,7 +1974,7 @@
 }
 
 .searchClear,
-.searchButton {
+.searchForm .searchButton {
   display: grid;
   flex-shrink: 0;
   place-items: center;
@@ -1994,7 +1995,7 @@
   color: #fff;
 }
 
-.searchButton {
+.searchForm .searchButton {
   width: 34px;
   height: 34px;
   border-radius: 10px;
@@ -2002,7 +2003,7 @@
   color: #fff;
 }
 
-.searchButton:hover {
+.searchForm .searchButton:hover {
   filter: brightness(1.12);
 }
 
