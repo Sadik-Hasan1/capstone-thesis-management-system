@@ -1250,6 +1250,30 @@ export default function StudentDashboard({
     | "tasks"
     | "settings"
   >("dashboard");
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem("projectsphere-profile-photo");
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    const syncProfilePhoto = () => {
+      setProfilePhoto(localStorage.getItem("projectsphere-profile-photo"));
+    };
+
+    window.addEventListener(
+      "projectsphere-profile-photo-updated",
+      syncProfilePhoto,
+    );
+
+    return () => {
+      window.removeEventListener(
+        "projectsphere-profile-photo-updated",
+        syncProfilePhoto,
+      );
+    };
+  }, []);
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
   const [createGroupError, setCreateGroupError] = useState("");
@@ -1822,13 +1846,31 @@ export default function StudentDashboard({
                 aria-expanded={profileMenuOpen}
                 title={name}
               >
-                {initials}
+                {profilePhoto ? (
+                  <img
+                    src={profilePhoto}
+                    alt={`${name} profile`}
+                    className={styles.avatarImage}
+                  />
+                ) : (
+                  initials
+                )}
               </button>
 
               {profileMenuOpen && (
                 <div className={styles.profileMenu} role="menu">
                   <div className={styles.profileSummary}>
-                    <span className={styles.profileAvatar}>{initials}</span>
+                    <span className={styles.profileAvatar}>
+                      {profilePhoto ? (
+                        <img
+                          src={profilePhoto}
+                          alt={`${name} profile`}
+                          className={styles.avatarImage}
+                        />
+                      ) : (
+                        initials
+                      )}
+                    </span>
 
                     <span className={styles.profileIdentity}>
                       <strong>{name}</strong>
@@ -1967,6 +2009,11 @@ export default function StudentDashboard({
               name={name}
               theme={theme}
               onToggleTheme={onToggleTheme}
+              profilePhoto={profilePhoto}
+              onProfilePhotoChange={(photo) => {
+                setProfilePhoto(photo);
+                localStorage.setItem("projectsphere-profile-photo", photo);
+              }}
               onBack={() => setActivePage("dashboard")}
             />
           ) : activePage === "my-group" ? (

@@ -7,12 +7,16 @@ type StudentSettingsProps = {
   theme: "light" | "dark";
   onToggleTheme: () => void;
   onBack: () => void;
+  profilePhoto: string | null;
+  onProfilePhotoChange: (photo: string) => void;
 };
 
 export default function StudentSettings({
   name,
   theme,
   onToggleTheme,
+  profilePhoto,
+  onProfilePhotoChange,
   onBack,
 }: StudentSettingsProps) {
   const [displayName, setDisplayName] = useState(name);
@@ -50,7 +54,16 @@ export default function StudentSettings({
 
     if (!file) return;
 
-    setPhotoPreview(URL.createObjectURL(file));
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const photo = String(reader.result);
+
+      setPhotoPreview(photo);
+      onProfilePhotoChange(photo);
+    };
+
+    reader.readAsDataURL(file);
   }
 
   function handleProfileSave(event: FormEvent<HTMLFormElement>) {
@@ -88,6 +101,13 @@ export default function StudentSettings({
             <div>
               <p className={styles.eyebrow}>PROFILE</p>
               <h2>Your information</h2>
+              {profilePhoto && (
+                <img
+                  src={profilePhoto}
+                  alt="Profile preview"
+                  className={styles.profilePhoto}
+                />
+              )}
             </div>
 
             <span className={styles.avatar}>
@@ -106,13 +126,7 @@ export default function StudentSettings({
           </div>
           <label htmlFor="student-profile-photo">Profile photo</label>
 
-          <input
-            id="student-profile-photo"
-            type="file"
-            accept="image/*"
-            className={styles.photoInput}
-            onChange={handlePhotoChange}
-          />
+          <input type="file" accept="image/*" onChange={handlePhotoChange} />
           <form className={styles.form} onSubmit={handleProfileSave}>
             <label htmlFor="student-display-name">Display name</label>
             <input

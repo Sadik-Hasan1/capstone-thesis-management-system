@@ -2087,3 +2087,24 @@
 :global(html[data-theme="light"]) .searchClear {
   color: #64748b !important;
 }
+.avatar {
+  overflow: hidden;
+  padding: 0;
+}
+
+.avatarImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profileAvatar {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+}
