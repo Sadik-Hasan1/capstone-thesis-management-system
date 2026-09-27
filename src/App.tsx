@@ -34,6 +34,8 @@ function App() {
   }
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [emailValue, setEmailValue] = useState("");
+  const [passwordValue, setPasswordValue] = useState("");
   const [error, setError] = useState("");
   const [accessToken, setAccessToken] = useState("");
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -239,10 +241,22 @@ function App() {
         </p>
 
         <form className={styles.loginFields} onSubmit={handleLogin}>
-          <div className={styles.field}>
-            <label htmlFor="login-email" className={styles.label}>
-              Email
-            </label>
+          <div className={styles.floatingField}>
+            <svg
+              className={styles.fieldIcon}
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="m3 7 9 6 9-6" />
+            </svg>
 
             <input
               id="login-email"
@@ -251,17 +265,35 @@ function App() {
               autoComplete="username"
               placeholder="Enter your email"
               className={styles.input}
+              value={emailValue}
+              onChange={(event) => setEmailValue(event.target.value)}
               disabled={isSubmitting}
               required
             />
+
+            <label htmlFor="login-email" className={styles.floatingLabel}>
+              Email
+            </label>
           </div>
 
           <div className={styles.field}>
-            <label htmlFor="login-password" className={styles.label}>
-              Password
-            </label>
+            <div className={styles.floatingField}>
+              <svg
+                className={styles.fieldIcon}
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="4" y="10" width="16" height="11" rx="2" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+              </svg>
 
-            <div className={styles.passwordField}>
               <input
                 id="login-password"
                 name="password"
@@ -269,9 +301,15 @@ function App() {
                 autoComplete="current-password"
                 placeholder="Enter your password"
                 className={`${styles.input} ${styles.passwordInput}`}
+                value={passwordValue}
+                onChange={(event) => setPasswordValue(event.target.value)}
                 disabled={isSubmitting}
                 required
               />
+
+              <label htmlFor="login-password" className={styles.floatingLabel}>
+                Password
+              </label>
 
               <button
                 type="button"
@@ -309,18 +347,24 @@ function App() {
               </button>
             </div>
           </div>
-          <button
-            type="button"
-            className={styles.authSwitch}
-            style={{ margin: 0, justifySelf: "end" }}
-            onClick={() => {
-              setError("");
-              setShowForgot(true);
-            }}
-            disabled={isSubmitting}
-          >
-            Forgot password?
-          </button>
+          <div className={styles.rememberRow}>
+            <label className={styles.rememberLabel}>
+              <input type="checkbox" />
+              <span>Remember me</span>
+            </label>
+
+            <button
+              type="button"
+              className={styles.forgotButton}
+              onClick={() => {
+                setError("");
+                setShowForgot(true);
+              }}
+              disabled={isSubmitting}
+            >
+              Forgot password?
+            </button>
+          </div>
           {error && (
             <p className={styles.errorMessage} role="alert">
               {error}
@@ -343,9 +387,13 @@ function App() {
             className={styles.signInButton}
             disabled={isSubmitting}
           >
-            {isSubmitting ? "Signing in…" : "Sign in"}
+            <span>{isSubmitting ? "Signing in…" : "Sign in"}</span>
+            <span aria-hidden="true">→</span>
           </button>
         </form>
+        <div className={styles.orDivider}>
+          <span>OR</span>
+        </div>
         <button
           type="button"
           className={styles.authSwitch}

@@ -304,3 +304,131 @@
   font-weight: 600;
   text-transform: capitalize;
 }
+.floatingField {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.floatingField .input {
+  padding-left: 44px;
+}
+
+.fieldIcon {
+  position: absolute;
+  left: 15px;
+  z-index: 2;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.floatingLabel {
+  position: absolute;
+  top: 50%;
+  left: 44px;
+  z-index: 2;
+  padding: 0 5px;
+  color: var(--color-focus);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition:
+    top 0.18s ease,
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.floatingField .input:focus::placeholder {
+  opacity: 0;
+}
+
+.floatingField .input:focus ~ .floatingLabel,
+.floatingField .input:not(:placeholder-shown) ~ .floatingLabel {
+  top: 0;
+  opacity: 1;
+  transform: translateY(-50%);
+  background: var(--color-surface);
+  border-radius: 4px;
+}
+
+.floatingField:focus-within .fieldIcon {
+  color: var(--color-focus);
+}
+
+.floatingField:focus-within .input {
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.16);
+}
+
+.passwordInput {
+  padding-right: 52px !important;
+}
+
+.rememberRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -4px;
+}
+
+.rememberLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--color-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.rememberLabel input {
+  accent-color: var(--color-primary);
+}
+
+.forgotButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-focus);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.forgotButton:hover {
+  text-decoration: underline;
+}
+
+.signInButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.orDivider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0 4px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.orDivider::before,
+.orDivider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+  content: "";
+}
+
+@media (max-width: 480px) {
+  .rememberRow {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
