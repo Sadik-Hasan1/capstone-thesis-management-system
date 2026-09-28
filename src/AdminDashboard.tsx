@@ -173,7 +173,7 @@ export default function AdminDashboard({
           ) : activePage === "students" ? (
             <AdminStudents accessToken={accessToken} />
           ) : activePage === "groups" ? (
-            <AdminGroups />
+            <AdminGroups accessToken={accessToken} />
           ) : activePage === "semesters" ? (
             <AdminSemesters />
           ) : activePage === "theses" ? (

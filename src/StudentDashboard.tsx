@@ -1,7 +1,18 @@
+import GroupChatPanel from "./GroupChatPanel";
+import StudentThesisRepository from "./StudentThesisRepository";
+import StudentEvidence from "./StudentEvidence";
+import StudentFinalSubmission from "./StudentFinalSubmission";
+import StudentTasks from "./StudentTasks";
+import StudentProposalOverview from "./StudentProposalOverview";
+import ProposalStatusCard from "./ProposalStatusCard";
+import PendingTasks from "./PendingTasks";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { MyGroup } from "./lib/groups";
 import ProjectSphereBrandIcon from "./ProjectSphereBrandIcon";
+import StudentProgress from "./StudentProgress";
+import DashboardProgressCard from "./DashboardProgressCard";
+import UpcomingDeadlines from "./UpcomingDeadlines";
 import {
   getSupervisors,
   setInterestedArea,
@@ -2135,13 +2146,15 @@ export default function StudentDashboard({
                 </div>
               </div>
 
+              <StudentProposalOverview accessToken={accessToken} />
+
               <div className={styles.panelsGrid}>
                 <section
                   className={styles.panel}
                   data-dashboard-search="Proposal"
                   tabIndex={-1}
                 >
-                  <h2 className={styles.panelTitle}>Proposal Status</h2>
+                  <h2 className={styles.panelTitle}>Submit Proposal</h2>
                   <form
                     className={styles.proposalForm}
                     onSubmit={handleProposalSubmit}
@@ -2224,301 +2237,13 @@ export default function StudentDashboard({
               </div>
             </>
           ) : activePage === "final-thesis" ? (
-            <>
-              <div className={styles.headingRow}>
-                <div>
-                  <h1 className={styles.title}>Final Thesis</h1>
-                  <p className={styles.subtitle}>
-                    Submit and track your final thesis document.
-                  </p>
-                </div>
-              </div>
-
-              <div className={styles.panelsGrid}>
-                <section
-                  className={styles.panel}
-                  data-dashboard-search="Final Thesis"
-                  tabIndex={-1}
-                >
-                  <h2 className={styles.panelTitle}>Final Thesis Submission</h2>
-
-                  <div className={styles.proposalForm}>
-                    <label htmlFor="thesis-title">Thesis title</label>
-
-                    <input
-                      id="thesis-title"
-                      type="text"
-                      className={styles.proposalInput}
-                      placeholder="Enter your final thesis title"
-                      disabled
-                    />
-
-                    <label htmlFor="thesis-file">Final thesis document</label>
-
-                    <input
-                      id="thesis-file"
-                      type="file"
-                      className={styles.proposalFileInput}
-                      accept=".pdf,.doc,.docx"
-                      disabled
-                    />
-
-                    <button
-                      type="button"
-                      className={styles.searchButton}
-                      disabled
-                      title="Final thesis submission will be connected later"
-                    >
-                      Submit final thesis
-                    </button>
-
-                    <p className={styles.groupError} role="status">
-                      Final thesis submission will be connected after backend
-                      integration.
-                    </p>
-                  </div>
-                </section>
-
-                <section
-                  className={styles.panel}
-                  data-dashboard-search="Submission Status"
-                  tabIndex={-1}
-                >
-                  <h2 className={styles.panelTitle}>Submission Status</h2>
-
-                  <div className={styles.emptyState}>
-                    <span className={styles.emptyIcon}>
-                      <Icon name="proposal" size={36} />
-                    </span>
-
-                    <p className={styles.emptyTitle}>Not submitted</p>
-
-                    <p className={styles.emptyDescription}>
-                      Your final thesis review status will appear here.
-                    </p>
-                  </div>
-                </section>
-              </div>
-            </>
+            <StudentFinalSubmission accessToken={accessToken} />
           ) : activePage === "evidence" ? (
-            <>
-              <div className={styles.headingRow}>
-                <div>
-                  <h1 className={styles.title}>Evidence Submission</h1>
-                  <p className={styles.subtitle}>
-                    Upload evidence files for your capstone or thesis progress.
-                  </p>
-                </div>
-              </div>
-
-              <div className={styles.panelsGrid}>
-                <section
-                  className={styles.panel}
-                  data-dashboard-search="Evidence Submission"
-                  tabIndex={-1}
-                >
-                  <h2 className={styles.panelTitle}>Submit Evidence</h2>
-
-                  <div className={styles.proposalForm}>
-                    <label htmlFor="evidence-title">Evidence title</label>
-
-                    <input
-                      id="evidence-title"
-                      type="text"
-                      className={styles.proposalInput}
-                      placeholder="Enter evidence title"
-                      disabled
-                    />
-
-                    <label htmlFor="evidence-description">Description</label>
-
-                    <textarea
-                      id="evidence-description"
-                      className={styles.proposalTextarea}
-                      placeholder="Describe this evidence"
-                      rows={5}
-                      disabled
-                    />
-
-                    <label htmlFor="evidence-file">Upload evidence file</label>
-
-                    <input
-                      id="evidence-file"
-                      type="file"
-                      className={styles.proposalFileInput}
-                      accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
-                      disabled
-                    />
-
-                    <button
-                      type="button"
-                      className={styles.searchButton}
-                      disabled
-                      title="Evidence submission will be connected later"
-                    >
-                      Submit evidence
-                    </button>
-
-                    <p className={styles.groupError} role="status">
-                      Evidence submission will be connected after backend
-                      integration.
-                    </p>
-                  </div>
-                </section>
-
-                <section
-                  className={styles.panel}
-                  data-dashboard-search="Evidence Status"
-                  tabIndex={-1}
-                >
-                  <h2 className={styles.panelTitle}>Evidence Status</h2>
-
-                  <div className={styles.emptyState}>
-                    <span className={styles.emptyIcon}>
-                      <Icon name="proposal" size={36} />
-                    </span>
-
-                    <p className={styles.emptyTitle}>No evidence submitted</p>
-
-                    <p className={styles.emptyDescription}>
-                      Your submitted evidence and review status will appear
-                      here.
-                    </p>
-                  </div>
-                </section>
-              </div>
-            </>
+            <StudentEvidence accessToken={accessToken} />
           ) : activePage === "progress" ? (
-            <>
-              <div className={styles.headingRow}>
-                <div>
-                  <h1 className={styles.title}>Project Progress</h1>
-                  <p className={styles.subtitle}>
-                    Track your capstone or thesis completion progress.
-                  </p>
-                </div>
-              </div>
-
-              <div className={styles.statsGrid}>
-                <section
-                  className={styles.statCard}
-                  data-dashboard-search="Progress"
-                  tabIndex={-1}
-                >
-                  <div className={styles.statHeader}>
-                    <h2 className={styles.statLabel}>Overall Progress</h2>
-                    <span className={styles.statIcon}>
-                      <Icon name="progress" />
-                    </span>
-                  </div>
-
-                  <p className={styles.statValue}>0%</p>
-                  <p className={styles.statDescription}>
-                    No progress data available yet.
-                  </p>
-                </section>
-
-                <section className={styles.statCard}>
-                  <div className={styles.statHeader}>
-                    <h2 className={styles.statLabel}>Completed Tasks</h2>
-                    <span className={styles.statIcon}>
-                      <Icon name="tasks" />
-                    </span>
-                  </div>
-
-                  <p className={styles.statValue}>0</p>
-                  <p className={styles.statDescription}>
-                    Completed tasks will appear here.
-                  </p>
-                </section>
-              </div>
-
-              <div className={styles.panelsGrid}>
-                <section className={styles.panel}>
-                  <h2 className={styles.panelTitle}>Progress Timeline</h2>
-
-                  <div className={styles.emptyState}>
-                    <span className={styles.emptyIcon}>
-                      <Icon name="calendar" size={36} />
-                    </span>
-
-                    <p className={styles.emptyTitle}>No timeline available</p>
-
-                    <p className={styles.emptyDescription}>
-                      Your project milestones will appear after backend
-                      connection.
-                    </p>
-                  </div>
-                </section>
-
-                <section className={styles.panel}>
-                  <h2 className={styles.panelTitle}>Supervisor Feedback</h2>
-
-                  <div className={styles.emptyState}>
-                    <span className={styles.emptyIcon}>
-                      <Icon name="supervisor" size={36} />
-                    </span>
-
-                    <p className={styles.emptyTitle}>No feedback available</p>
-
-                    <p className={styles.emptyDescription}>
-                      Supervisor feedback will appear here.
-                    </p>
-                  </div>
-                </section>
-              </div>
-            </>
+            <StudentProgress accessToken={accessToken} />
           ) : activePage === "thesis-repository" ? (
-            <>
-              <div className={styles.headingRow}>
-                <div>
-                  <h1 className={styles.title}>Thesis Repository</h1>
-                  <p className={styles.subtitle}>
-                    Access your group thesis documents and resources.
-                  </p>
-                </div>
-              </div>
-
-              <div className={styles.panelsGrid}>
-                <section
-                  className={styles.panel}
-                  data-dashboard-search="Thesis Repository"
-                  tabIndex={-1}
-                >
-                  <h2 className={styles.panelTitle}>Repository Files</h2>
-
-                  <div className={styles.emptyState}>
-                    <span className={styles.emptyIcon}>
-                      <Icon name="proposal" size={36} />
-                    </span>
-
-                    <p className={styles.emptyTitle}>No files available</p>
-
-                    <p className={styles.emptyDescription}>
-                      Approved thesis files and project resources will appear
-                      here.
-                    </p>
-                  </div>
-                </section>
-
-                <section className={styles.panel}>
-                  <h2 className={styles.panelTitle}>Repository Status</h2>
-
-                  <div className={styles.emptyState}>
-                    <span className={styles.emptyIcon}>
-                      <Icon name="calendar" size={36} />
-                    </span>
-
-                    <p className={styles.emptyTitle}>Not connected</p>
-
-                    <p className={styles.emptyDescription}>
-                      The thesis repository will be connected after backend
-                      integration.
-                    </p>
-                  </div>
-                </section>
-              </div>
-            </>
+            <StudentThesisRepository accessToken={accessToken} />
           ) : activePage === "tasks" ? (
             <>
               <div className={styles.headingRow}>
@@ -2530,21 +2255,10 @@ export default function StudentDashboard({
                 </div>
               </div>
 
-              <section className={styles.panel}>
-                <h2 className={styles.panelTitle}>Assigned Tasks</h2>
-
-                <div className={styles.emptyState}>
-                  <span className={styles.emptyIcon}>
-                    <Icon name="tasks" size={36} />
-                  </span>
-
-                  <p className={styles.emptyTitle}>No tasks assigned</p>
-
-                  <p className={styles.emptyDescription}>
-                    Your supervisor-assigned tasks will appear here.
-                  </p>
-                </div>
-              </section>
+              <StudentTasks
+                key={groupRefreshKey}
+                accessToken={accessToken}
+              />
             </>
           ) : (
             <>
@@ -2563,8 +2277,8 @@ export default function StudentDashboard({
               </div>
 
               <p className={styles.previewNotice}>
-                My Group loads from your account. Other dashboard sections are
-                still previews.
+                My Group, Proposal Status, Overall Progress, Pending Tasks, and Upcoming Deadlines load from your account.
+                Other dashboard sections are still previews.
               </p>
 
               <div className={styles.statsGrid}>
@@ -2573,62 +2287,52 @@ export default function StudentDashboard({
                   accessToken={accessToken}
                   onSignOut={onSignOut}
                 />
-                {summaryCards.map((card) => (
-                  <section
-                    key={card.title}
-                    className={styles.statCard}
-                    data-dashboard-search={card.title}
-                    tabIndex={-1}
-                  >
-                    <div className={styles.statHeader}>
-                      <h2 className={styles.statLabel}>{card.title}</h2>
-                      <span className={styles.statIcon}>
-                        <Icon name={card.icon} />
-                      </span>
-                    </div>
+                {summaryCards.map((card) =>
+                  card.title === "Proposal Status" ? (
+                    <ProposalStatusCard
+                      key={card.title}
+                      accessToken={accessToken}
+                    />
+                  ) :
+                  card.title === "Overall Progress" ? (
+                    <DashboardProgressCard
+                      key={`${card.title}-${groupRefreshKey}`}
+                      accessToken={accessToken}
+                      onViewProgress={() => setActivePage("progress")}
+                    />
+                  ) : (
+                    <section
+                      key={card.title}
+                      className={styles.statCard}
+                      data-dashboard-search={card.title}
+                      tabIndex={-1}
+                    >
+                      <div className={styles.statHeader}>
+                        <h2 className={styles.statLabel}>{card.title}</h2>
+                        <span className={styles.statIcon}>
+                          <Icon name={card.icon} />
+                        </span>
+                      </div>
 
-                    <p className={styles.statValue}>—</p>
-                    <p className={styles.statDescription}>
-                      Data will appear after connection.
-                    </p>
-                  </section>
-                ))}
+                      <p className={styles.statValue}>—</p>
+                      <p className={styles.statDescription}>
+                        Data will appear after connection.
+                      </p>
+                    </section>
+                  ),
+                )}
               </div>
 
               <div className={styles.panelsGrid}>
-                <section
-                  className={styles.panel}
-                  data-dashboard-search="Pending Tasks"
-                  tabIndex={-1}
-                >
-                  <h2 className={styles.panelTitle}>Pending Tasks</h2>
-                  <div className={styles.emptyState}>
-                    <span className={styles.emptyIcon}>
-                      <Icon name="tasks" size={36} />
-                    </span>
-                    <p className={styles.emptyTitle}>Task preview</p>
-                    <p className={styles.emptyDescription}>
-                      Your assigned tasks will appear here.
-                    </p>
-                  </div>
-                </section>
+                <PendingTasks
+                  key={groupRefreshKey}
+                  accessToken={accessToken}
+                />
 
-                <section
-                  className={styles.panel}
-                  data-dashboard-search="Upcoming Deadlines"
-                  tabIndex={-1}
-                >
-                  <h2 className={styles.panelTitle}>Upcoming Deadlines</h2>
-                  <div className={styles.emptyState}>
-                    <span className={styles.emptyIcon}>
-                      <Icon name="calendar" size={36} />
-                    </span>
-                    <p className={styles.emptyTitle}>Deadline preview</p>
-                    <p className={styles.emptyDescription}>
-                      Your academic and task deadlines will appear here.
-                    </p>
-                  </div>
-                </section>
+                <UpcomingDeadlines
+                  key={groupRefreshKey}
+                  accessToken={accessToken}
+                />
               </div>
             </>
           )}
@@ -2697,49 +2401,10 @@ export default function StudentDashboard({
 
       <div className={styles.chatWidget}>
         {chatPanelOpen && (
-          <section
-            className={styles.chatPanel}
-            aria-labelledby="chat-panel-title"
-          >
-            <div className={styles.chatHeader}>
-              <div>
-                <h2 id="chat-panel-title">Supervisor chat</h2>
-                <p>Group conversation</p>
-              </div>
-
-              <button
-                type="button"
-                className={styles.chatCloseButton}
-                onClick={() => setChatPanelOpen(false)}
-                aria-label="Close chat"
-                title="Close chat"
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="M6 6 18 18M18 6 6 18" />
-                </svg>
-              </button>
-            </div>
-
-            <div className={styles.chatEmptyState}>
-              <Icon name="chat" size={34} />
-
-              <strong>Chat is not connected yet</strong>
-
-              <p>
-                Chat will become available after your group and assigned
-                supervisor are loaded.
-              </p>
-            </div>
-          </section>
+          <GroupChatPanel
+            accessToken={accessToken}
+            onClose={() => setChatPanelOpen(false)}
+          />
         )}
 
         <button

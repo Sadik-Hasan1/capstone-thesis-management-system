@@ -1,0 +1,181 @@
+.heading {
+  margin-bottom: 24px;
+  color: var(--color-text);
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--color-focus);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.heading h1 {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 40px);
+}
+
+.heading p:last-child {
+  margin: 10px 0 0;
+  color: var(--color-muted);
+}
+
+.panel {
+  padding: 25px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-glass);
+  color: var(--color-text);
+}
+
+.toolbar,
+.toolbarActions,
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.toolbar h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.toolbar p {
+  margin: 7px 0 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.toolbarActions input {
+  min-width: 0;
+  width: min(260px, 35vw);
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-glass);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.toolbarActions button {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.toolbarActions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.message {
+  margin: 25px 0 0;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 11px;
+  min-height: 230px;
+  text-align: center;
+}
+
+.empty span {
+  color: var(--color-focus);
+  font-size: 38px;
+}
+
+.empty p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.list {
+  display: grid;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.card {
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: rgba(139, 92, 246, 0.05);
+}
+
+.fileIcon {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(139, 92, 246, 0.13);
+  color: var(--color-focus);
+  font-size: 25px;
+}
+
+.cardText {
+  flex: 1;
+  min-width: 0;
+}
+
+.cardText h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.cardText p {
+  margin: 6px 0 0;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.card a {
+  flex-shrink: 0;
+  color: var(--color-focus);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.card a:hover {
+  text-decoration: underline;
+}
+
+.unavailable {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .toolbar,
+  .card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .toolbarActions {
+    width: 100%;
+  }
+
+  .toolbarActions input {
+    flex: 1;
+    width: auto;
+  }
+}

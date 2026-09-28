@@ -1,0 +1,176 @@
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.refreshButton {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.refreshButton:hover {
+  background: var(--color-glass);
+  color: var(--color-text);
+}
+
+.refreshButton:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  height: min(330px, 45vh);
+  min-height: 190px;
+  padding: 15px;
+  overflow-y: auto;
+}
+
+.info {
+  margin: auto;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.message {
+  padding: 11px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-glass);
+  overflow-wrap: anywhere;
+}
+
+.messageMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  font-size: 11px;
+}
+
+.messageMeta strong {
+  color: var(--color-text);
+}
+
+.messageMeta span,
+.messageMeta time {
+  color: var(--color-muted);
+}
+
+.messageMeta time {
+  margin-left: auto;
+}
+
+.message p {
+  margin: 8px 0 0;
+  color: var(--color-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.message a {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--color-focus);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.message a:hover {
+  text-decoration: underline;
+}
+
+.composer {
+  padding: 11px;
+  border-top: 1px solid var(--color-border);
+}
+
+.composeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.composeRow > input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-glass);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.attach {
+  display: grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-focus);
+  cursor: pointer;
+}
+
+.attach input,
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sendButton {
+  height: 40px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 10px;
+  background: #7c3aed;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sendButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.fileName {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--color-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  margin: 8px 0 0;
+  color: var(--color-danger, #dc2626);
+  font-size: 12px;
+  line-height: 1.4;
+}

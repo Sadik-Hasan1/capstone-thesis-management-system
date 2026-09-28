@@ -1,0 +1,278 @@
+.page {
+  width: 100%;
+  color: var(--color-text);
+}
+
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 26px;
+}
+
+.heading h1 {
+  margin: 5px 0 10px;
+  color: var(--color-text);
+  font-size: clamp(30px, 3vw, 42px);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.heading p:last-child,
+.widgetTop p:last-child {
+  margin: 0;
+  color: var(--color-muted);
+  line-height: 1.6;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--color-focus);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.refreshButton,
+.retryButton {
+  flex-shrink: 0;
+  padding: 11px 15px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-glass);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.refreshButton:hover,
+.retryButton:hover {
+  border-color: var(--color-focus);
+}
+
+.stateCard,
+.widget {
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+  background:
+    radial-gradient(
+      circle at 10% 0%,
+      rgba(124, 58, 237, 0.12),
+      transparent 42%
+    ),
+    var(--color-glass);
+  box-shadow: 0 22px 65px rgba(3, 7, 25, 0.1);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.stateCard {
+  min-height: 260px;
+  padding: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+  color: var(--color-muted);
+}
+
+.stateCard strong {
+  color: var(--color-text);
+  font-size: 20px;
+}
+
+.stateCard p {
+  margin: 0 0 8px;
+}
+
+.widget {
+  padding: clamp(22px, 3vw, 38px);
+}
+
+.widgetTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  padding-bottom: 27px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.widgetTop h2 {
+  margin: 9px 0 6px;
+  color: var(--color-text);
+  font-size: 25px;
+  letter-spacing: -0.03em;
+}
+
+.liveBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.liveBadge span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.13);
+}
+
+.mainGrid {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.7fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 76px);
+  padding: 38px 10px;
+}
+
+.ringArea {
+  display: grid;
+  place-items: center;
+}
+
+.ring {
+  display: grid;
+  place-items: center;
+  width: 196px;
+  height: 196px;
+  padding: 12px;
+  border-radius: 50%;
+  box-shadow: 0 14px 42px rgba(124, 58, 237, 0.18);
+}
+
+.ringCenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-bg);
+}
+
+.ringCenter strong {
+  color: var(--color-text);
+  font-size: 43px;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+
+.ringCenter span {
+  margin-top: 8px;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.summaryLabel {
+  color: var(--color-focus);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.summaryTitle {
+  display: block;
+  margin-top: 12px;
+  color: var(--color-text);
+  font-size: clamp(22px, 2.3vw, 31px);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+.summaryDescription {
+  max-width: 440px;
+  margin: 12px 0 27px;
+  color: var(--color-muted);
+  line-height: 1.6;
+}
+
+.track {
+  height: 11px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7c3aed, #8b5cf6, #38bdf8);
+  transition: width 450ms ease;
+}
+
+.trackLabels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.metric {
+  display: grid;
+  gap: 9px;
+  min-height: 96px;
+  padding: 17px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: rgba(124, 58, 237, 0.055);
+}
+
+.metric span {
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.metric strong {
+  color: var(--color-text);
+  font-size: 27px;
+  line-height: 1;
+}
+
+@media (max-width: 700px) {
+  .heading,
+  .widgetTop {
+    flex-direction: column;
+  }
+
+  .mainGrid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 30px 0;
+  }
+
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track > span {
+    transition: none;
+  }
+}

@@ -1,0 +1,167 @@
+.heading {
+  margin-bottom: 23px;
+  color: var(--color-text);
+}
+
+.heading h1 {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 40px);
+}
+
+.heading p {
+  margin: 10px 0 0;
+  color: var(--color-muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.panel {
+  min-width: 0;
+  padding: 25px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-glass);
+  color: var(--color-text);
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--color-focus);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.info {
+  margin-top: 22px;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.form {
+  display: grid;
+  gap: 11px;
+  margin-top: 23px;
+}
+
+.form label {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.form select,
+.form input,
+.form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  background: var(--color-glass);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.form textarea {
+  resize: vertical;
+}
+
+.form input[type="file"] {
+  color: var(--color-muted);
+}
+
+.form button {
+  min-height: 44px;
+  margin-top: 13px;
+  border: 0;
+  border-radius: 11px;
+  background: #7c3aed;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.error,
+.success {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.error {
+  color: var(--color-danger, #dc2626);
+}
+
+.success {
+  color: var(--color-success, #15803d);
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  min-height: 220px;
+  color: var(--color-text);
+  text-align: center;
+}
+
+.empty p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.submissions {
+  display: grid;
+  gap: 12px;
+  margin-top: 23px;
+}
+
+.submission {
+  padding: 15px;
+  border: 1px solid var(--color-border);
+  border-radius: 13px;
+  background: rgba(139, 92, 246, 0.06);
+}
+
+.submission p {
+  margin: 12px 0 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  display: inline-block;
+  padding: 7px 10px;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  border-radius: 999px;
+  color: var(--color-focus);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 800px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

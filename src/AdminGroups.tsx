@@ -1,131 +1,258 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "./AdminDashboard.module.css";
 
-type GroupRecord = {
+type Group = {
   id: number;
-  name: string;
-  memberCount: number;
-  locked: boolean;
-  atRisk: boolean;
-  assignedSupervisorId: number | null;
-  preferences: string[];
-  deadline: string;
+  name: string | null;
+  leader_id: number;
+  is_locked: boolean;
+  member_count: number;
+  assigned_supervisor_id: number | null;
+  member_risk: boolean;
+  progress_risk: boolean;
 };
 
-type SupervisorOption = {
+type Supervisor = {
   id: number;
   name: string;
   capacity: number;
-  currentLoad: number;
+  current_load: number;
+  is_active: boolean;
 };
 
-const sampleSupervisors: SupervisorOption[] = [];
+type GroupPreference = {
+  group_id: number;
+  group_name: string | null;
+  preferences: number[];
+};
 
-const initialGroups: GroupRecord[] = [];
+type AdminGroupsProps = {
+  accessToken: string;
+};
 
-export default function AdminGroups() {
-  const [groups, setGroups] = useState(initialGroups);
+const API_BASE = "https://projectsphere-39m1.onrender.com";
+
+async function apiRequest<T>(
+  path: string,
+  accessToken: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...options.headers,
+    },
+  });
+
+  if (!response.ok) {
+    const data: unknown = await response.json().catch(() => null);
+
+    if (
+      data &&
+      typeof data === "object" &&
+      "detail" in data &&
+      typeof data.detail === "string"
+    ) {
+      throw new Error(data.detail);
+    }
+
+    throw new Error(`Request failed (${response.status}).`);
+  }
+
+  return (await response.json()) as T;
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : "Something went wrong.";
+}
+
+export default function AdminGroups({ accessToken }: AdminGroupsProps) {
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [supervisors, setSupervisors] = useState<Supervisor[]>([]);
+  const [preferences, setPreferences] = useState<GroupPreference[]>([]);
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
   const [supervisorId, setSupervisorId] = useState("");
   const [deadline, setDeadline] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [directoryError, setDirectoryError] = useState("");
+  const [supervisorError, setSupervisorError] = useState("");
+  const [preferenceError, setPreferenceError] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
+    async function loadData() {
+      setLoading(true);
+
+      const [groupResult, supervisorResult, preferenceResult] =
+        await Promise.allSettled([
+          apiRequest<Group[]>("/admin/groups", accessToken, {
+            signal: controller.signal,
+          }),
+          apiRequest<Supervisor[]>("/admin/supervisors", accessToken, {
+            signal: controller.signal,
+          }),
+          apiRequest<GroupPreference[]>(
+            "/admin/supervisor-preferences",
+            accessToken,
+            { signal: controller.signal },
+          ),
+        ]);
+
+      if (cancelled) return;
+
+      if (groupResult.status === "fulfilled") {
+        setGroups(groupResult.value);
+        setDirectoryError("");
+      } else {
+        setGroups([]);
+        setDirectoryError(errorText(groupResult.reason));
+      }
+
+      if (supervisorResult.status === "fulfilled") {
+        setSupervisors(supervisorResult.value);
+        setSupervisorError("");
+      } else {
+        setSupervisors([]);
+        setSupervisorError(errorText(supervisorResult.reason));
+      }
+
+      if (preferenceResult.status === "fulfilled") {
+        setPreferences(preferenceResult.value);
+        setPreferenceError("");
+      } else {
+        setPreferences([]);
+        setPreferenceError(errorText(preferenceResult.reason));
+      }
+
+      setLoading(false);
+    }
+
+    void loadData();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [accessToken, refreshKey]);
 
   const selectedGroup = groups.find((group) => group.id === selectedGroupId);
 
-  function openGroup(group: GroupRecord) {
+  function supervisorName(id: number | null): string {
+    if (id === null) return "Not assigned";
+
+    return (
+      supervisors.find((supervisor) => supervisor.id === id)?.name ??
+      `Supervisor #${id}`
+    );
+  }
+
+  function openGroup(group: Group) {
     setSelectedGroupId(group.id);
     setSupervisorId(
-      group.assignedSupervisorId ? String(group.assignedSupervisorId) : "",
+      group.assigned_supervisor_id === null
+        ? ""
+        : String(group.assigned_supervisor_id),
     );
-    setDeadline(group.deadline);
+    setDeadline("");
     setError("");
     setMessage("");
+  }
+
+  async function submitAction(
+    path: string,
+    successMessage: string,
+    body?: object,
+  ) {
+    setBusy(true);
+    setError("");
+    setMessage("");
+
+    try {
+      await apiRequest<unknown>(path, accessToken, {
+        method: "POST",
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+
+      setMessage(successMessage);
+      setRefreshKey((previous) => previous + 1);
+    } catch (requestError) {
+      setError(errorText(requestError));
+    } finally {
+      setBusy(false);
+    }
   }
 
   function toggleLock() {
     if (!selectedGroup) return;
 
-    setGroups((previous) =>
-      previous.map((group) =>
-        group.id === selectedGroup.id
-          ? { ...group, locked: !group.locked }
-          : group,
-      ),
-    );
+    const action = selectedGroup.is_locked ? "unlock" : "lock";
 
-    setMessage(
-      `Group ${selectedGroup.locked ? "unlocked" : "locked"} in this preview.`,
+    void submitAction(
+      `/admin/groups/${selectedGroup.id}/${action}`,
+      `Group ${selectedGroup.is_locked ? "unlocked" : "locked"}.`,
     );
   }
 
   function saveAssignment() {
     if (!selectedGroup) return;
 
-    const selectedSupervisor = sampleSupervisors.find(
-      (supervisor) => supervisor.id === Number(supervisorId),
-    );
+    const id = Number(supervisorId);
 
-    if (!selectedSupervisor) {
+    if (!Number.isSafeInteger(id) || id < 1) {
       setError("Select a supervisor first.");
       return;
     }
 
-    if (
-      selectedSupervisor.currentLoad >= selectedSupervisor.capacity &&
-      selectedGroup.assignedSupervisorId !== selectedSupervisor.id
-    ) {
-      setError("This supervisor is already at full capacity.");
-      return;
-    }
-
-    setGroups((previous) =>
-      previous.map((group) =>
-        group.id === selectedGroup.id
-          ? { ...group, assignedSupervisorId: selectedSupervisor.id }
-          : group,
-      ),
-    );
-
-    setError("");
-    setMessage(
-      `Supervisor assignment saved in this preview. No real assignment was made.`,
+    void submitAction(
+      "/admin/assign-supervisor",
+      "Supervisor assigned successfully.",
+      {
+        group_id: selectedGroup.id,
+        supervisor_id: id,
+      },
     );
   }
 
   function saveDeadline() {
     if (!selectedGroup) return;
 
-    const deadlineTime = new Date(deadline).getTime();
+    const date = new Date(deadline);
 
-    if (!Number.isFinite(deadlineTime) || deadlineTime <= Date.now()) {
+    if (!deadline || Number.isNaN(date.getTime()) || date <= new Date()) {
       setError("Choose a future deadline.");
       return;
     }
 
-    setGroups((previous) =>
-      previous.map((group) =>
-        group.id === selectedGroup.id ? { ...group, deadline } : group,
-      ),
+    void submitAction(
+      `/admin/groups/${selectedGroup.id}/extend-deadline`,
+      "Group deadline extended successfully.",
+      { new_deadline: date.toISOString() },
     );
-
-    setError("");
-    setMessage("Individual deadline extension saved in this preview.");
   }
 
   if (selectedGroup) {
-    const assignedSupervisor = sampleSupervisors.find(
-      (supervisor) => supervisor.id === selectedGroup.assignedSupervisorId,
-    );
+    const groupPreferences =
+      preferences.find((item) => item.group_id === selectedGroup.id)
+        ?.preferences ?? [];
+
+    const atRisk = selectedGroup.member_risk || selectedGroup.progress_risk;
 
     return (
       <>
         <div className={styles.heading}>
           <div>
             <p className={styles.eyebrow}>ADMIN PORTAL</p>
-            <h1>{selectedGroup.name}</h1>
+            <h1>{selectedGroup.name || `Group #${selectedGroup.id}`}</h1>
             <p>
-              Group #{selectedGroup.id} · {selectedGroup.memberCount} members
+              Group #{selectedGroup.id} · {selectedGroup.member_count} members
             </p>
           </div>
 
@@ -141,11 +268,6 @@ export default function AdminGroups() {
             ← Back to groups
           </button>
         </div>
-
-        <p className={styles.notice}>
-          Sample data only. Lock state, supervisor assignment, and deadlines are
-          not sent to the server.
-        </p>
 
         {error && (
           <p className={styles.errorMessage} role="alert">
@@ -169,34 +291,32 @@ export default function AdminGroups() {
 
               <span
                 className={
-                  selectedGroup.locked
+                  selectedGroup.is_locked
                     ? styles.statusActive
                     : styles.statusInactive
                 }
               >
-                {selectedGroup.locked ? "Locked" : "Open"}
+                {selectedGroup.is_locked ? "Locked" : "Open"}
               </span>
             </div>
 
             <div className={styles.detailList}>
               <div>
                 <span>Members</span>
-                <strong>{selectedGroup.memberCount}</strong>
+                <strong>{selectedGroup.member_count}</strong>
               </div>
 
               <div>
                 <span>Assigned supervisor</span>
-                <strong>{assignedSupervisor?.name ?? "Not assigned"}</strong>
+                <strong>
+                  {supervisorName(selectedGroup.assigned_supervisor_id)}
+                </strong>
               </div>
 
               <div>
                 <span>Risk status</span>
-                <strong
-                  className={
-                    selectedGroup.atRisk ? styles.riskText : styles.safeText
-                  }
-                >
-                  {selectedGroup.atRisk ? "Needs attention" : "On track"}
+                <strong className={atRisk ? styles.riskText : styles.safeText}>
+                  {atRisk ? "Needs attention" : "On track"}
                 </strong>
               </div>
             </div>
@@ -205,8 +325,9 @@ export default function AdminGroups() {
               type="button"
               className={styles.secondaryButton}
               onClick={toggleLock}
+              disabled={busy}
             >
-              {selectedGroup.locked ? "Unlock group" : "Lock group"}
+              {selectedGroup.is_locked ? "Unlock group" : "Lock group"}
             </button>
           </section>
 
@@ -218,16 +339,20 @@ export default function AdminGroups() {
               </div>
             </div>
 
-            {selectedGroup.preferences.length === 0 ? (
+            {preferenceError ? (
+              <p className={styles.errorMessage} role="alert">
+                Could not load preferences: {preferenceError}
+              </p>
+            ) : groupPreferences.length === 0 ? (
               <div className={styles.smallEmptyState}>
                 No supervisor preferences submitted yet.
               </div>
             ) : (
               <ol className={styles.preferenceList}>
-                {selectedGroup.preferences.map((preference, index) => (
-                  <li key={preference}>
+                {groupPreferences.map((id, index) => (
+                  <li key={`${id}-${index}`}>
                     <span>{index + 1}</span>
-                    {preference}
+                    {supervisorName(id)}
                   </li>
                 ))}
               </ol>
@@ -244,6 +369,12 @@ export default function AdminGroups() {
               </div>
             </div>
 
+            {supervisorError && (
+              <p className={styles.errorMessage} role="alert">
+                Could not load supervisors: {supervisorError}
+              </p>
+            )}
+
             <div className={styles.adminField}>
               <label htmlFor="group-supervisor">Supervisor</label>
               <select
@@ -253,28 +384,31 @@ export default function AdminGroups() {
                   setSupervisorId(event.target.value);
                   setError("");
                 }}
+                disabled={busy || Boolean(supervisorError)}
               >
                 <option value="">Select supervisor</option>
 
-                {sampleSupervisors.map((supervisor) => {
-                  const available = Math.max(
-                    0,
-                    supervisor.capacity - supervisor.currentLoad,
-                  );
+                {supervisors
+                  .filter((supervisor) => supervisor.is_active)
+                  .map((supervisor) => {
+                    const available = Math.max(
+                      0,
+                      supervisor.capacity - supervisor.current_load,
+                    );
 
-                  return (
-                    <option
-                      key={supervisor.id}
-                      value={supervisor.id}
-                      disabled={
-                        available === 0 &&
-                        selectedGroup.assignedSupervisorId !== supervisor.id
-                      }
-                    >
-                      {supervisor.name} · {available} slots available
-                    </option>
-                  );
-                })}
+                    return (
+                      <option
+                        key={supervisor.id}
+                        value={supervisor.id}
+                        disabled={
+                          available === 0 &&
+                          selectedGroup.assigned_supervisor_id !== supervisor.id
+                        }
+                      >
+                        {supervisor.name} · {available} slots available
+                      </option>
+                    );
+                  })}
               </select>
             </div>
 
@@ -283,8 +417,9 @@ export default function AdminGroups() {
                 type="button"
                 className={styles.primaryButton}
                 onClick={saveAssignment}
+                disabled={busy || Boolean(supervisorError)}
               >
-                Save preview assignment
+                Assign supervisor
               </button>
             </div>
           </section>
@@ -307,6 +442,7 @@ export default function AdminGroups() {
                   setDeadline(event.target.value);
                   setError("");
                 }}
+                disabled={busy}
               />
             </div>
 
@@ -315,8 +451,9 @@ export default function AdminGroups() {
                 type="button"
                 className={styles.primaryButton}
                 onClick={saveDeadline}
+                disabled={busy}
               >
-                Save preview deadline
+                Extend deadline
               </button>
             </div>
           </section>
@@ -335,11 +472,6 @@ export default function AdminGroups() {
         </div>
       </div>
 
-      <p className={styles.notice}>
-        Sample group data only. Real group assignment and automation need
-        backend access.
-      </p>
-
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
@@ -348,46 +480,61 @@ export default function AdminGroups() {
           </div>
         </div>
 
-        <div className={styles.adminGroupsGrid}>
-          {groups.map((group) => {
-            const supervisor = sampleSupervisors.find(
-              (item) => item.id === group.assignedSupervisorId,
-            );
+        {loading ? (
+          <div className={styles.smallEmptyState}>Loading groups…</div>
+        ) : directoryError ? (
+          <p className={styles.errorMessage} role="alert">
+            Could not load groups: {directoryError}
+          </p>
+        ) : groups.length === 0 ? (
+          <div className={styles.emptyState}>
+            <strong>No groups yet</strong>
+            <p>Groups will appear here when students create them.</p>
+          </div>
+        ) : (
+          <div className={styles.adminGroupsGrid}>
+            {groups.map((group) => {
+              const atRisk = group.member_risk || group.progress_risk;
 
-            return (
-              <article className={styles.adminGroupCard} key={group.id}>
-                <div className={styles.groupCardHeader}>
-                  <div>
-                    <h3>{group.name}</h3>
-                    <p>Group #{group.id}</p>
+              return (
+                <article className={styles.adminGroupCard} key={group.id}>
+                  <div className={styles.groupCardHeader}>
+                    <div>
+                      <h3>{group.name || `Group #${group.id}`}</h3>
+                      <p>Group #{group.id}</p>
+                    </div>
+
+                    <span
+                      className={
+                        atRisk ? styles.statusPending : styles.statusActive
+                      }
+                    >
+                      {atRisk ? "At risk" : "On track"}
+                    </span>
                   </div>
 
-                  <span
-                    className={
-                      group.atRisk ? styles.statusPending : styles.statusActive
-                    }
+                  <div className={styles.groupCardInfo}>
+                    <span>{group.member_count} members</span>
+                    <span>{group.is_locked ? "Locked" : "Open"}</span>
+                    <span>
+                      {group.assigned_supervisor_id === null
+                        ? "No supervisor assigned"
+                        : supervisorName(group.assigned_supervisor_id)}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    className={styles.primaryButton}
+                    onClick={() => openGroup(group)}
                   >
-                    {group.atRisk ? "At risk" : "On track"}
-                  </span>
-                </div>
-
-                <div className={styles.groupCardInfo}>
-                  <span>{group.memberCount} members</span>
-                  <span>{group.locked ? "Locked" : "Open"}</span>
-                  <span>{supervisor?.name ?? "No supervisor assigned"}</span>
-                </div>
-
-                <button
-                  type="button"
-                  className={styles.primaryButton}
-                  onClick={() => openGroup(group)}
-                >
-                  Manage group
-                </button>
-              </article>
-            );
-          })}
-        </div>
+                    Manage group
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </section>
     </>
   );
