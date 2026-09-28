@@ -1,17 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import styles from "./AdminDashboard.module.css";
 
 type Supervisor = {
   id: number;
+  user_id: number;
   name: string;
   email: string;
   department: string;
-  researchArea: string;
+  research_areas: string;
   capacity: number;
-  currentLoad: number;
-  capacityOverride: number;
-  status: "Active" | "Invitation pending";
+  current_load: number;
+  is_active: boolean;
 };
 
 type NewSupervisorForm = {
@@ -19,7 +19,10 @@ type NewSupervisorForm = {
   email: string;
   department: string;
   researchArea: string;
-  capacity: string;
+};
+
+type Props = {
+  accessToken: string;
 };
 
 function emptyForm(): NewSupervisorForm {
@@ -28,7 +31,6 @@ function emptyForm(): NewSupervisorForm {
     email: "",
     department: "",
     researchArea: "",
-    capacity: "3",
   };
 }
 
@@ -44,15 +46,110 @@ function initials(name: string) {
   );
 }
 
-export default function AdminSupervisorManagement() {
+function apiUrl(path: string): string {
+  const base = import.meta.env.VITE_API_BASE_URL;
+
+  if (typeof base !== "string" || !base.trim()) {
+    throw new Error("API address is missing. Check VITE_API_BASE_URL.");
+  }
+
+  const url = new URL(base);
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}${path}`;
+  return url.toString();
+}
+
+async function apiRequest<T>(
+  path: string,
+  accessToken: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const response = await fetch(apiUrl(path), {
+    ...options,
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${accessToken}`,
+      ...options.headers,
+    },
+  });
+
+  const data: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error("Session expired. Sign out and sign in again.");
+    }
+
+    if (response.status === 403) {
+      throw new Error("This account does not have admin access.");
+    }
+
+    const detail =
+      data &&
+      typeof data === "object" &&
+      "detail" in data &&
+      typeof data.detail === "string"
+        ? data.detail
+        : `Request failed (${response.status}). Please try again.`;
+
+    throw new Error(detail);
+  }
+
+  return data as T;
+}
+
+export default function AdminSupervisorManagement({ accessToken }: Props) {
   const [supervisors, setSupervisors] = useState<Supervisor[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<NewSupervisorForm>(emptyForm);
   const [overrideDrafts, setOverrideDrafts] = useState<Record<number, string>>(
     {},
   );
+  const [busyAction, setBusyAction] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadSupervisors() {
+      setLoading(true);
+      setLoadError("");
+
+      try {
+        const result = await apiRequest<Supervisor[]>(
+          "/admin/supervisors",
+          accessToken,
+          { signal: controller.signal },
+        );
+
+        if (!Array.isArray(result)) {
+          throw new Error("The server returned an unexpected supervisor list.");
+        }
+
+        setSupervisors(result);
+      } catch (cause) {
+        if (controller.signal.aborted) return;
+
+        setLoadError(
+          cause instanceof Error
+            ? cause.message
+            : "Could not load supervisors.",
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadSupervisors();
+
+    return () => controller.abort();
+  }, [accessToken, refreshKey]);
 
   function openForm() {
     setForm(emptyForm());
@@ -61,10 +158,10 @@ export default function AdminSupervisorManagement() {
     setFormOpen(true);
   }
 
-  function createSupervisor(event: FormEvent<HTMLFormElement>) {
+  async function createSupervisor(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    const capacity = Number(form.capacity);
+    setError("");
+    setMessage("");
 
     if (
       !form.name.trim() ||
@@ -76,66 +173,94 @@ export default function AdminSupervisorManagement() {
       return;
     }
 
-    if (!Number.isSafeInteger(capacity) || capacity < 1) {
-      setError("Capacity must be at least 1.");
-      return;
+    setBusyAction("create");
+
+    try {
+      await apiRequest("/admin/supervisors", accessToken, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          department: form.department.trim(),
+          research_areas: form.researchArea.trim(),
+        }),
+      });
+
+      setFormOpen(false);
+      setMessage(
+        "Supervisor account created. An invitation email has been requested.",
+      );
+      setRefreshKey((previous) => previous + 1);
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Could not create supervisor.",
+      );
+    } finally {
+      setBusyAction("");
     }
+  }
+
+  async function resendInvite(supervisor: Supervisor) {
+    setError("");
+    setMessage("");
+    setBusyAction(`invite-${supervisor.id}`);
+
+    try {
+      await apiRequest(
+        `/admin/supervisors/${supervisor.id}/resend-invite`,
+        accessToken,
+        { method: "POST" },
+      );
+
+      setMessage(`New invitation requested for ${supervisor.name}.`);
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Could not resend invitation.",
+      );
+    } finally {
+      setBusyAction("");
+    }
+  }
+
+  async function saveOverride(supervisor: Supervisor) {
+    setError("");
+    setMessage("");
+
+    const extraSlots = Number(overrideDrafts[supervisor.id] ?? "");
 
     if (
-      supervisors.some(
-        (supervisor) =>
-          supervisor.email.toLowerCase() === form.email.trim().toLowerCase(),
-      )
+      overrideDrafts[supervisor.id] === undefined ||
+      !Number.isSafeInteger(extraSlots) ||
+      extraSlots < 0
     ) {
-      setError("A supervisor with this email already exists in this preview.");
+      setError("Extra slots must be 0 or a positive whole number.");
       return;
     }
 
-    setSupervisors((previous) => [
-      ...previous,
-      {
-        id: Math.max(0, ...previous.map((supervisor) => supervisor.id)) + 1,
-        name: form.name.trim(),
-        email: form.email.trim(),
-        department: form.department.trim(),
-        researchArea: form.researchArea.trim(),
-        capacity,
-        currentLoad: 0,
-        capacityOverride: 0,
-        status: "Invitation pending",
-      },
-    ]);
+    setBusyAction(`override-${supervisor.id}`);
 
-    setFormOpen(false);
-    setMessage(
-      "Supervisor added to this preview. No account or invitation email was created.",
-    );
-  }
+    try {
+      await apiRequest("/admin/supervisor-capacity-override", accessToken, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          supervisor_id: supervisor.id,
+          extra_slots: extraSlots,
+        }),
+      });
 
-  function resendInvite(supervisor: Supervisor) {
-    setMessage(
-      `Invite preview recorded for ${supervisor.name}. No email was sent.`,
-    );
-  }
-
-  function saveOverride(supervisorId: number) {
-    const override = Number(overrideDrafts[supervisorId] ?? "0");
-
-    if (!Number.isSafeInteger(override) || override < 0) {
-      setError("Capacity override must be 0 or a positive whole number.");
-      return;
+      setMessage(`Extra slots updated for ${supervisor.name}.`);
+      setRefreshKey((previous) => previous + 1);
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not update extra slots.",
+      );
+    } finally {
+      setBusyAction("");
     }
-
-    setSupervisors((previous) =>
-      previous.map((supervisor) =>
-        supervisor.id === supervisorId
-          ? { ...supervisor, capacityOverride: override }
-          : supervisor,
-      ),
-    );
-
-    setError("");
-    setMessage("Temporary capacity override saved in this preview.");
   }
 
   return (
@@ -156,14 +281,15 @@ export default function AdminSupervisorManagement() {
         </button>
       </div>
 
-      <p className={styles.notice}>
-        Sample data only. Changes stay in this browser preview and are not sent
-        to the server.
-      </p>
-
       {message && (
         <p className={styles.successMessage} role="status">
           {message}
+        </p>
+      )}
+
+      {error && !formOpen && (
+        <p className={styles.errorMessage} role="alert">
+          {error}
         </p>
       )}
 
@@ -179,6 +305,7 @@ export default function AdminSupervisorManagement() {
               type="button"
               className={styles.secondaryButton}
               onClick={() => setFormOpen(false)}
+              disabled={busyAction === "create"}
             >
               Cancel
             </button>
@@ -241,21 +368,6 @@ export default function AdminSupervisorManagement() {
                   required
                 />
               </div>
-
-              <div className={styles.adminField}>
-                <label htmlFor="supervisor-capacity">Normal capacity</label>
-                <input
-                  id="supervisor-capacity"
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={form.capacity}
-                  onChange={(event) =>
-                    setForm({ ...form, capacity: event.target.value })
-                  }
-                  required
-                />
-              </div>
             </div>
 
             {error && (
@@ -269,12 +381,17 @@ export default function AdminSupervisorManagement() {
                 type="button"
                 className={styles.secondaryButton}
                 onClick={() => setFormOpen(false)}
+                disabled={busyAction === "create"}
               >
                 Cancel
               </button>
 
-              <button type="submit" className={styles.primaryButton}>
-                Add preview supervisor
+              <button
+                type="submit"
+                className={styles.primaryButton}
+                disabled={busyAction === "create"}
+              >
+                {busyAction === "create" ? "Creating…" : "Create supervisor"}
               </button>
             </div>
           </form>
@@ -285,20 +402,34 @@ export default function AdminSupervisorManagement() {
         <div className={styles.panelHeader}>
           <div>
             <p className={styles.eyebrow}>SUPERVISOR DIRECTORY</p>
-            <h2>All supervisors ({supervisors.length})</h2>
+            <h2>All supervisors ({loading ? "…" : supervisors.length})</h2>
           </div>
         </div>
 
-        <div className={styles.supervisorList}>
-          {supervisors.map((supervisor) => {
-            const totalCapacity =
-              supervisor.capacity + supervisor.capacityOverride;
-            const availableSlots = Math.max(
-              0,
-              totalCapacity - supervisor.currentLoad,
-            );
-
-            return (
+        {loading ? (
+          <div className={styles.emptyState}>
+            <strong>Loading supervisors…</strong>
+          </div>
+        ) : loadError ? (
+          <div className={styles.emptyState} role="alert">
+            <strong>Could not load supervisors</strong>
+            <p>{loadError}</p>
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={() => setRefreshKey((previous) => previous + 1)}
+            >
+              Try again
+            </button>
+          </div>
+        ) : supervisors.length === 0 ? (
+          <div className={styles.emptyState}>
+            <strong>No supervisors yet</strong>
+            <p>Supervisors you add will appear here.</p>
+          </div>
+        ) : (
+          <div className={styles.supervisorList}>
+            {supervisors.map((supervisor) => (
               <article className={styles.supervisorRow} key={supervisor.id}>
                 <div className={styles.supervisorIdentity}>
                   <span className={styles.supervisorInitials}>
@@ -309,75 +440,78 @@ export default function AdminSupervisorManagement() {
                     <h3>{supervisor.name}</h3>
                     <p>{supervisor.email}</p>
                     <p>
-                      {supervisor.department} · {supervisor.researchArea}
+                      {supervisor.department} · {supervisor.research_areas}
                     </p>
                   </div>
                 </div>
 
                 <div className={styles.capacitySummary}>
-                  <span>Current load</span>
+                  <span>Assigned groups</span>
                   <strong>
-                    {supervisor.currentLoad}/{totalCapacity}
+                    {supervisor.current_load} / {supervisor.capacity}
                   </strong>
-                  <small>{availableSlots} slots available</small>
+                  <small>Current load / capacity</small>
                 </div>
 
                 <div className={styles.supervisorTools}>
                   <span
                     className={
-                      supervisor.status === "Active"
+                      supervisor.is_active
                         ? styles.statusActive
-                        : styles.statusPending
+                        : styles.statusInactive
                     }
                   >
-                    {supervisor.status}
+                    {supervisor.is_active ? "Active" : "Inactive"}
                   </span>
 
+                  <button
+                    type="button"
+                    className={styles.linkButton}
+                    disabled={Boolean(busyAction)}
+                    onClick={() => resendInvite(supervisor)}
+                  >
+                    {busyAction === `invite-${supervisor.id}`
+                      ? "Sending…"
+                      : "Resend invite"}
+                  </button>
+
                   <div className={styles.overrideControl}>
-                    <label htmlFor={`override-${supervisor.id}`}>
+                    <label htmlFor={`extra-slots-${supervisor.id}`}>
                       Extra slots
                     </label>
-
                     <div>
                       <input
-                        id={`override-${supervisor.id}`}
+                        id={`extra-slots-${supervisor.id}`}
                         type="number"
                         min="0"
                         step="1"
-                        value={
-                          overrideDrafts[supervisor.id] ??
-                          String(supervisor.capacityOverride)
-                        }
+                        value={overrideDrafts[supervisor.id] ?? ""}
                         onChange={(event) =>
                           setOverrideDrafts((previous) => ({
                             ...previous,
                             [supervisor.id]: event.target.value,
                           }))
                         }
+                        placeholder="0"
                       />
 
                       <button
                         type="button"
                         className={styles.secondaryButton}
-                        onClick={() => saveOverride(supervisor.id)}
+                        disabled={Boolean(busyAction)}
+                        onClick={() => saveOverride(supervisor)}
                       >
-                        Save
+                        {busyAction === `override-${supervisor.id}`
+                          ? "Saving…"
+                          : "Save"}
                       </button>
                     </div>
                   </div>
-
-                  <button
-                    type="button"
-                    className={styles.linkButton}
-                    onClick={() => resendInvite(supervisor)}
-                  >
-                    Resend invite
-                  </button>
                 </div>
               </article>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
     </>
   );

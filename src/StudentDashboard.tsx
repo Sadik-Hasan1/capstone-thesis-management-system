@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { MyGroup } from "./lib/groups";
+import ProjectSphereBrandIcon from "./ProjectSphereBrandIcon";
 import {
   getSupervisors,
   setInterestedArea,
@@ -1514,9 +1515,7 @@ export default function StudentDashboard({
             onClick={() => setActivePage("dashboard")}
             aria-label="Go to dashboard"
           >
-            <span className={styles.logo}>
-              <span className={styles.logoLetter}>P</span>
-            </span>
+            <ProjectSphereBrandIcon />
             <span>ProjectSphere</span>
           </button>
 

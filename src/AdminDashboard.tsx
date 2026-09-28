@@ -5,9 +5,11 @@ import AdminStudents from "./AdminStudents";
 import AdminGroups from "./AdminGroups";
 import AdminSemesters from "./AdminSemesters";
 import AdminThesisOversight from "./AdminThesisOversight";
+import ProjectSphereBrandIcon from "./ProjectSphereBrandIcon";
 
 type AdminDashboardProps = {
   name: string;
+  accessToken: string;
   theme: "light" | "dark";
   onToggleTheme: () => void;
   onSignOut: () => void;
@@ -78,6 +80,7 @@ const navigation: {
 export default function AdminDashboard({
   name,
   theme,
+  accessToken,
   onToggleTheme,
   onSignOut,
 }: AdminDashboardProps) {
@@ -103,7 +106,7 @@ export default function AdminDashboard({
             onClick={() => setActivePage("overview")}
             aria-label="Go to admin overview"
           >
-            <span className={styles.logo}>P</span>
+            <ProjectSphereBrandIcon />
             <span>ProjectSphere</span>
           </button>
 
@@ -166,9 +169,9 @@ export default function AdminDashboard({
 
         <main className={styles.content}>
           {activePage === "supervisors" ? (
-            <AdminSupervisorManagement />
+            <AdminSupervisorManagement accessToken={accessToken} />
           ) : activePage === "students" ? (
-            <AdminStudents />
+            <AdminStudents accessToken={accessToken} />
           ) : activePage === "groups" ? (
             <AdminGroups />
           ) : activePage === "semesters" ? (

@@ -6,6 +6,7 @@ import SupervisorProposalReview from "./SupervisorProposalReview";
 import SupervisorTasks from "./SupervisorTasks";
 import SupervisorThesisReview from "./SupervisorThesisReview";
 import SupervisorChat from "./SupervisorChat";
+import ProjectSphereBrandIcon from "./ProjectSphereBrandIcon";
 
 type SupervisorDashboardProps = {
   name: string;
@@ -152,7 +153,7 @@ export default function SupervisorDashboard({
             onClick={() => navigate("overview")}
             aria-label="Go to supervisor overview"
           >
-            <span className={styles.supervisorLogo}>P</span>
+            <ProjectSphereBrandIcon />
             <span>ProjectSphere</span>
           </button>
 

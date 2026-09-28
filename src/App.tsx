@@ -123,6 +123,7 @@ function App() {
       <AdminDashboard
         name="Admin Preview"
         theme={theme}
+        accessToken={accessToken}
         onToggleTheme={() =>
           setTheme((previous) => (previous === "dark" ? "light" : "dark"))
         }
@@ -176,6 +177,7 @@ function App() {
       return (
         <AdminDashboard
           name={profile.name}
+          accessToken={accessToken}
           theme={theme}
           onToggleTheme={() =>
             setTheme((previous) => (previous === "dark" ? "light" : "dark"))
