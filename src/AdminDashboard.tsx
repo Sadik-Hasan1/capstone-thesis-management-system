@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "./AdminDashboard.module.css";
 import AdminSupervisorManagement from "./AdminSupervisorManagement";
 import AdminStudents from "./AdminStudents";
@@ -30,6 +30,17 @@ type AdminIconName =
   | "groups"
   | "semesters"
   | "theses";
+
+type Counts = { supervisors: number | null; students: number | null; groups: number | null; semesters: number | null };
+const emptyCounts: Counts = { supervisors: null, students: null, groups: null, semesters: null };
+
+function adminUrl(path: string): string {
+  const base = import.meta.env.VITE_API_BASE_URL;
+  if (typeof base !== "string" || !base.trim()) throw new Error("API address is missing. Check VITE_API_BASE_URL.");
+  const url = new URL(base);
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}${path}`;
+  return url.toString();
+}
 
 function AdminIcon({ name }: { name: AdminIconName }) {
   const icons: Record<AdminIconName, string> = {
@@ -86,6 +97,41 @@ export default function AdminDashboard({
 }: AdminDashboardProps) {
   const [activePage, setActivePage] = useState<AdminPage>("overview");
   const [profileOpen, setProfileOpen] = useState(false);
+  const [counts, setCounts] = useState<Counts>(emptyCounts);
+  const [overviewLoading, setOverviewLoading] = useState(true);
+  const [overviewError, setOverviewError] = useState("");
+  useEffect(() => {
+    if (activePage !== "overview") return;
+    const controller = new AbortController();
+    async function loadCounts() {
+      setOverviewLoading(true);
+      setOverviewError("");
+      const keys = ["supervisors", "students", "groups", "semesters"] as const;
+      const results = await Promise.allSettled(keys.map(async (key) => {
+        const response = await fetch(adminUrl(`/admin/${key}`), {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error(`Could not load ${key} (${response.status}).`);
+        const data: unknown = await response.json();
+        if (!Array.isArray(data)) throw new Error(`Unexpected ${key} list.`);
+        return data.length;
+      }));
+      if (controller.signal.aborted) return;
+      const next = { ...emptyCounts };
+      const failures: string[] = [];
+      results.forEach((result, index) => {
+        const key = keys[index];
+        if (result.status === "fulfilled") next[key] = result.value;
+        else failures.push(key);
+      });
+      setCounts(next);
+      if (failures.length) setOverviewError(`Could not load: ${failures.join(", ")}.`);
+      setOverviewLoading(false);
+    }
+    void loadCounts();
+    return () => controller.abort();
+  }, [accessToken, activePage]);
   const initials =
     name
       .trim()
@@ -141,7 +187,7 @@ export default function AdminDashboard({
             {profileOpen && (
               <section className={styles.profileMenu}>
                 <strong>{name}</strong>
-                <small>Administrator · UI preview</small>
+                <small>Administrator</small>
 
                 <button
                   type="button"
@@ -175,9 +221,9 @@ export default function AdminDashboard({
           ) : activePage === "groups" ? (
             <AdminGroups accessToken={accessToken} />
           ) : activePage === "semesters" ? (
-            <AdminSemesters />
+            <AdminSemesters accessToken={accessToken} />
           ) : activePage === "theses" ? (
-            <AdminThesisOversight />
+            <AdminThesisOversight accessToken={accessToken} />
           ) : activePage === "overview" ? (
             <>
               <div className={styles.heading}>
@@ -190,20 +236,18 @@ export default function AdminDashboard({
                 </div>
               </div>
 
-              <p className={styles.notice}>
-                UI preview — live administrative data is not connected yet.
-              </p>
+              {overviewError && <p className={styles.errorMessage} role="alert">{overviewError}</p>}
 
               <section className={styles.metricsGrid}>
-                {[
-                  ["Supervisors", "Manage capacity and invitations"],
-                  ["Students", "Import and manage student accounts"],
-                  ["Groups", "Assign supervisors and resolve conflicts"],
-                  ["Semesters", "Control deadlines and active semester"],
-                ].map(([title, description]) => (
+                {([
+                  ["Supervisors", "supervisors", "Manage capacity and invitations"],
+                  ["Students", "students", "Import and manage student accounts"],
+                  ["Groups", "groups", "Assign supervisors and resolve conflicts"],
+                  ["Semesters", "semesters", "Control deadlines and active semester"],
+                ] as const).map(([title, key, description]) => (
                   <article className={styles.metricCard} key={title}>
                     <span>{title}</span>
-                    <strong>—</strong>
+                    <strong>{overviewLoading ? "…" : (counts[key] ?? "—")}</strong>
                     <small>{description}</small>
                   </article>
                 ))}

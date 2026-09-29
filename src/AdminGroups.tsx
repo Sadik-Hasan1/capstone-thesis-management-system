@@ -30,14 +30,22 @@ type AdminGroupsProps = {
   accessToken: string;
 };
 
-const API_BASE = "https://projectsphere-39m1.onrender.com";
+function apiUrl(path: string): string {
+  const base = import.meta.env.VITE_API_BASE_URL;
+  if (typeof base !== "string" || !base.trim()) {
+    throw new Error("API address is missing. Check VITE_API_BASE_URL.");
+  }
+  const url = new URL(base);
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}${path}`;
+  return url.toString();
+}
 
 async function apiRequest<T>(
   path: string,
   accessToken: string,
   options: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(apiUrl(path), {
     ...options,
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -470,6 +478,26 @@ export default function AdminGroups({ accessToken }: AdminGroupsProps) {
           <h1>Group Management</h1>
           <p>Review groups, resolve preferences, and finalize supervision.</p>
         </div>
+
+        <button
+          type="button"
+          className={styles.primaryButton}
+          disabled={busy}
+          onClick={() => {
+            if (
+              window.confirm(
+                "Assign all ungrouped students? This may create new groups."
+              )
+            ) {
+              void submitAction(
+                "/admin/groups/assign-leftover-students",
+                "Leftover student assignment completed."
+              );
+            }
+          }}
+        >
+          {busy ? "Working…" : "Assign leftover students"}
+        </button>
       </div>
 
       <section className={styles.panel}>
