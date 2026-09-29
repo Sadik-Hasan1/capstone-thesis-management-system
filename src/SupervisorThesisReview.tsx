@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import styles from "./SupervisorDashboard.module.css";
+import { safeSupervisorFileUrl, supervisorRequest } from "./lib/supervisorApi";
 
 type SupervisorThesisReviewProps = {
   accessToken: string;
@@ -15,20 +16,7 @@ type Thesis = {
   is_published: boolean;
 };
 
-const API_BASE_URL = "https://projectsphere-39m1.onrender.com";
-
-function getErrorMessage(data: unknown, fallback: string) {
-  if (
-    data &&
-    typeof data === "object" &&
-    "detail" in data &&
-    typeof data.detail === "string"
-  ) {
-    return data.detail;
-  }
-
-  return fallback;
-}
+type Action = "approve" | "revise" | "escalate";
 
 export default function SupervisorThesisReview({
   accessToken,
@@ -36,6 +24,12 @@ export default function SupervisorThesisReview({
   const [theses, setTheses] = useState<Thesis[]>([]);
   const [isLoading, setIsLoading] = useState(Boolean(accessToken));
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [action, setAction] = useState<Action>("approve");
+  const [feedback, setFeedback] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
     if (!accessToken) {
@@ -43,29 +37,21 @@ export default function SupervisorThesisReview({
       return;
     }
 
-    let isCurrent = true;
+    const controller = new AbortController();
 
     async function loadTheses() {
+      setIsLoading(true);
+      setError("");
       try {
-        const response = await fetch(`${API_BASE_URL}/theses/pending-review`, {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
+        const data = await supervisorRequest<Thesis[]>("/theses/pending-review", accessToken, {
+          signal: controller.signal,
         });
-
-        const data = (await response.json()) as Thesis[] | { detail?: string };
-
-        if (!response.ok) {
-          throw new Error(
-            getErrorMessage(data, "Unable to load pending theses."),
-          );
-        }
-
-        if (isCurrent) {
-          setTheses(data as Thesis[]);
+        if (!Array.isArray(data)) throw new Error("Unexpected thesis list.");
+        if (!controller.signal.aborted) {
+          setTheses(data);
         }
       } catch (loadError) {
-        if (isCurrent) {
+        if (!controller.signal.aborted) {
           setError(
             loadError instanceof Error
               ? loadError.message
@@ -73,7 +59,7 @@ export default function SupervisorThesisReview({
           );
         }
       } finally {
-        if (isCurrent) {
+        if (!controller.signal.aborted) {
           setIsLoading(false);
         }
       }
@@ -82,9 +68,39 @@ export default function SupervisorThesisReview({
     void loadTheses();
 
     return () => {
-      isCurrent = false;
+      controller.abort();
     };
-  }, [accessToken]);
+  }, [accessToken, refresh]);
+
+  async function submitReview() {
+    if (!selectedId || busy) return;
+    if (action !== "approve" && !feedback.trim()) {
+      setError("Add feedback for revision or escalation.");
+      return;
+    }
+    if (!window.confirm(`Confirm ${action} for thesis #${selectedId}?`)) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await supervisorRequest<unknown>(`/theses/${selectedId}/review`, accessToken, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          feedback: feedback.trim() || null,
+        }),
+      });
+      setMessage(`Review decision submitted for thesis #${selectedId}.`);
+      setSelectedId(null);
+      setFeedback("");
+      setRefresh((value) => value + 1);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not submit review.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <div className={styles.supervisorContent}>
@@ -95,6 +111,9 @@ export default function SupervisorThesisReview({
           <p>Review final thesis manuscripts submitted by your groups.</p>
         </div>
       </div>
+
+      {message && <p className={styles.reviewSuccess} role="status">{message}</p>}
+      {error && selectedId && <p className={styles.reviewError} role="alert">{error}</p>}
 
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
@@ -144,19 +163,50 @@ export default function SupervisorThesisReview({
                   </p>
                 </div>
 
-                <a
-                  href={thesis.manuscript_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={styles.primaryButton}
-                >
-                  View manuscript
-                </a>
+                <div className={styles.reviewActions}>
+                  {safeSupervisorFileUrl(thesis.manuscript_url) && (
+                    <a href={safeSupervisorFileUrl(thesis.manuscript_url) ?? undefined}
+                      target="_blank" rel="noopener noreferrer"
+                      className={styles.secondaryButton}>View manuscript</a>
+                  )}
+                  <button type="button" className={styles.primaryButton}
+                    onClick={() => { setSelectedId(thesis.id); setAction("approve"); setFeedback(""); setError(""); }}>
+                    Review</button>
+                </div>
               </article>
             ))}
           </div>
         )}
       </section>
+      {selectedId !== null && (
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}><h2>Decision for thesis #{selectedId}</h2></div>
+          <div className={styles.reviewForm}>
+            <div className={styles.reviewField}>
+              <label htmlFor="supervisor-thesis-action">Decision</label>
+              <select id="supervisor-thesis-action" value={action} disabled={busy}
+                onChange={(event) => setAction(event.target.value as Action)}>
+                <option value="approve">Approve</option>
+                <option value="revise">Request revision</option>
+                <option value="escalate">Escalate to admin</option>
+              </select>
+            </div>
+            <div className={styles.reviewField}>
+              <label htmlFor="supervisor-thesis-feedback">
+                Feedback {action === "approve" ? "(optional)" : "(required)"}
+              </label>
+              <textarea id="supervisor-thesis-feedback" rows={4} value={feedback}
+                disabled={busy} onChange={(event) => setFeedback(event.target.value)} />
+            </div>
+            <div className={styles.reviewActions}>
+              <button type="button" className={styles.secondaryButton} disabled={busy}
+                onClick={() => { setSelectedId(null); setError(""); }}>Cancel</button>
+              <button type="button" className={styles.primaryButton} disabled={busy}
+                onClick={() => void submitReview()}>{busy ? "Submitting…" : "Submit decision"}</button>
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

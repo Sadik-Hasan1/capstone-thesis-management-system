@@ -36,10 +36,12 @@ import {
 
 type StudentDashboardProps = {
   name: string;
+  photoUrl: string | null;
   accessToken: string;
   theme: "light" | "dark";
   onToggleTheme: () => void;
   onSignOut: () => void;
+  onProfileNameChange: (name: string) => void;
 };
 
 type IconName =
@@ -1228,25 +1230,23 @@ function SupervisorPage({
     </>
   );
 }
-const summaryCards: { title: string; icon: IconName }[] = [
-  { title: "Supervisor", icon: "supervisor" },
-  { title: "Proposal Status", icon: "proposal" },
-  { title: "Overall Progress", icon: "progress" },
-];
-
 export default function StudentDashboard({
   name,
+  photoUrl,
   accessToken,
   theme,
   onToggleTheme,
   onSignOut,
+  onProfileNameChange,
 }: StudentDashboardProps) {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [proposalTitle, setProposalTitle] = useState("");
   const [proposalFile, setProposalFile] = useState<File | null>(null);
+  const [proposalFileKey, setProposalFileKey] = useState(0);
   const [isSubmittingProposal, setIsSubmittingProposal] = useState(false);
   const [proposalMessage, setProposalMessage] = useState("");
+  const [proposalRefreshKey, setProposalRefreshKey] = useState(0);
   const [researchMenuOpen, setResearchMenuOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [chatPanelOpen, setChatPanelOpen] = useState(false);
@@ -1262,30 +1262,12 @@ export default function StudentDashboard({
     | "tasks"
     | "settings"
   >("dashboard");
-  const [profilePhoto, setProfilePhoto] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem("projectsphere-profile-photo");
-    } catch {
-      return null;
-    }
-  });
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(photoUrl);
+  const [profilePhotoFailed, setProfilePhotoFailed] = useState(false);
+
   useEffect(() => {
-    const syncProfilePhoto = () => {
-      setProfilePhoto(localStorage.getItem("projectsphere-profile-photo"));
-    };
-
-    window.addEventListener(
-      "projectsphere-profile-photo-updated",
-      syncProfilePhoto,
-    );
-
-    return () => {
-      window.removeEventListener(
-        "projectsphere-profile-photo-updated",
-        syncProfilePhoto,
-      );
-    };
-  }, []);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [activePage]);
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
   const [createGroupError, setCreateGroupError] = useState("");
@@ -1506,6 +1488,8 @@ export default function StudentDashboard({
       setProposalMessage("Proposal submitted successfully.");
       setProposalTitle("");
       setProposalFile(null);
+      setProposalFileKey((previous) => previous + 1);
+      setProposalRefreshKey((previous) => previous + 1);
     } catch (error) {
       setProposalMessage(
         error instanceof ProposalApiError
@@ -1856,11 +1840,12 @@ export default function StudentDashboard({
                 aria-expanded={profileMenuOpen}
                 title={name}
               >
-                {profilePhoto ? (
+                {profilePhoto && !profilePhotoFailed ? (
                   <img
                     src={profilePhoto}
-                    alt={`${name} profile`}
+                    alt=""
                     className={styles.avatarImage}
+                    onError={() => setProfilePhotoFailed(true)}
                   />
                 ) : (
                   initials
@@ -1871,11 +1856,12 @@ export default function StudentDashboard({
                 <div className={styles.profileMenu} role="menu">
                   <div className={styles.profileSummary}>
                     <span className={styles.profileAvatar}>
-                      {profilePhoto ? (
+                      {profilePhoto && !profilePhotoFailed ? (
                         <img
                           src={profilePhoto}
-                          alt={`${name} profile`}
+                          alt=""
                           className={styles.avatarImage}
+                          onError={() => setProfilePhotoFailed(true)}
                         />
                       ) : (
                         initials
@@ -2017,12 +2003,14 @@ export default function StudentDashboard({
           {activePage === "settings" ? (
             <StudentSettings
               name={name}
+              accessToken={accessToken}
               theme={theme}
               onToggleTheme={onToggleTheme}
+              onNameChange={onProfileNameChange}
               profilePhoto={profilePhoto}
               onProfilePhotoChange={(photo) => {
+                setProfilePhotoFailed(false);
                 setProfilePhoto(photo);
-                localStorage.setItem("projectsphere-profile-photo", photo);
               }}
               onBack={() => setActivePage("dashboard")}
             />
@@ -2146,15 +2134,27 @@ export default function StudentDashboard({
                 </div>
               </div>
 
-              <StudentProposalOverview accessToken={accessToken} />
+              <StudentProposalOverview
+                key={proposalRefreshKey}
+                accessToken={accessToken}
+              />
 
-              <div className={styles.panelsGrid}>
+              <div className={styles.proposalWorkspace}>
                 <section
-                  className={styles.panel}
+                  className={styles.proposalSubmission}
                   data-dashboard-search="Proposal"
                   tabIndex={-1}
                 >
-                  <h2 className={styles.panelTitle}>Submit Proposal</h2>
+                  <div className={styles.proposalSectionHeader}>
+                    <span className={styles.proposalSectionIcon} aria-hidden="true">
+                      <Icon name="proposal" size={22} />
+                    </span>
+                    <div>
+                      <span className={styles.proposalEyebrow}>YOUR NEXT STEP</span>
+                      <h2>Submit a proposal</h2>
+                      <p>Share your topic and document for supervisor review.</p>
+                    </div>
+                  </div>
                   <form
                     className={styles.proposalForm}
                     onSubmit={handleProposalSubmit}
@@ -2172,19 +2172,10 @@ export default function StudentDashboard({
                       required
                     />
 
-                    <label htmlFor="proposal-abstract">Abstract</label>
-
-                    <textarea
-                      id="proposal-abstract"
-                      className={styles.proposalTextarea}
-                      placeholder="Write a short abstract"
-                      rows={5}
-                      disabled
-                    />
-
                     <label htmlFor="proposal-file">Proposal document</label>
 
                     <input
+                      key={proposalFileKey}
                       id="proposal-file"
                       type="file"
                       className={styles.proposalFileInput}
@@ -2195,15 +2186,21 @@ export default function StudentDashboard({
                       disabled={isSubmittingProposal}
                       required
                     />
+                    <p className={styles.proposalFileHint}>
+                      {proposalFile
+                        ? `Selected: ${proposalFile.name}`
+                        : "Choose a PDF or Word document."}
+                    </p>
 
                     <button
                       type="submit"
-                      className={styles.searchButton}
+                      className={styles.proposalSubmitButton}
                       disabled={isSubmittingProposal}
                     >
                       {isSubmittingProposal
                         ? "Submitting..."
                         : "Submit proposal"}
+                      {!isSubmittingProposal && <span aria-hidden="true">↗</span>}
                     </button>
 
                     {proposalMessage && (
@@ -2215,24 +2212,34 @@ export default function StudentDashboard({
                 </section>
 
                 <section
-                  className={styles.panel}
+                  className={styles.proposalGuide}
                   data-dashboard-search="Research Area"
                   tabIndex={-1}
                 >
-                  <h2 className={styles.panelTitle}>Research Area</h2>
-
-                  <div className={styles.emptyState}>
-                    <span className={styles.emptyIcon}>
-                      <Icon name="research" size={36} />
+                  <div className={styles.proposalSectionHeader}>
+                    <span className={styles.proposalSectionIcon} aria-hidden="true">
+                      <Icon name="research" size={22} />
                     </span>
-
-                    <p className={styles.emptyTitle}>Research information</p>
-
-                    <p className={styles.emptyDescription}>
-                      Your selected research area and proposal details will
-                      appear here.
-                    </p>
+                    <div>
+                      <span className={styles.proposalEyebrow}>RESEARCH PATH</span>
+                      <h2>From idea to review</h2>
+                      <p>Keep your topic and supervisor choices together.</p>
+                    </div>
                   </div>
+
+                  <ol className={styles.proposalSteps}>
+                    <li><span>01</span><div><strong>Explore your research area</strong><p>Choose the field that fits your project.</p></div></li>
+                    <li><span>02</span><div><strong>Submit your proposal</strong><p>Attach the document for your topic.</p></div></li>
+                    <li><span>03</span><div><strong>Follow the review</strong><p>Find feedback and previous rounds above.</p></div></li>
+                  </ol>
+
+                  <button
+                    type="button"
+                    className={styles.proposalGuideLink}
+                    onClick={() => setActivePage("supervisor")}
+                  >
+                    Explore supervisors <span aria-hidden="true">↗</span>
+                  </button>
                 </section>
               </div>
             </>
@@ -2270,16 +2277,7 @@ export default function StudentDashboard({
                   </p>
                 </div>
 
-                <div className={styles.semester}>
-                  <span className={styles.semesterLabel}>Semester</span>
-                  <span className={styles.semesterValue}>—</span>
-                </div>
               </div>
-
-              <p className={styles.previewNotice}>
-                My Group, Proposal Status, Overall Progress, Pending Tasks, and Upcoming Deadlines load from your account.
-                Other dashboard sections are still previews.
-              </p>
 
               <div className={styles.statsGrid}>
                 <MyGroupCard
@@ -2287,40 +2285,33 @@ export default function StudentDashboard({
                   accessToken={accessToken}
                   onSignOut={onSignOut}
                 />
-                {summaryCards.map((card) =>
-                  card.title === "Proposal Status" ? (
-                    <ProposalStatusCard
-                      key={card.title}
-                      accessToken={accessToken}
-                    />
-                  ) :
-                  card.title === "Overall Progress" ? (
-                    <DashboardProgressCard
-                      key={`${card.title}-${groupRefreshKey}`}
-                      accessToken={accessToken}
-                      onViewProgress={() => setActivePage("progress")}
-                    />
-                  ) : (
-                    <section
-                      key={card.title}
-                      className={styles.statCard}
-                      data-dashboard-search={card.title}
-                      tabIndex={-1}
-                    >
-                      <div className={styles.statHeader}>
-                        <h2 className={styles.statLabel}>{card.title}</h2>
-                        <span className={styles.statIcon}>
-                          <Icon name={card.icon} />
-                        </span>
-                      </div>
-
-                      <p className={styles.statValue}>—</p>
-                      <p className={styles.statDescription}>
-                        Data will appear after connection.
-                      </p>
-                    </section>
-                  ),
-                )}
+                <section
+                  className={`${styles.statCard} ${styles.supervisorShortcut}`}
+                  data-dashboard-search="Supervisor"
+                  tabIndex={-1}
+                >
+                  <div className={styles.statHeader}>
+                    <h2 className={styles.statLabel}>Supervisor</h2>
+                    <span className={styles.statIcon}>
+                      <Icon name="supervisor" />
+                    </span>
+                  </div>
+                  <strong>Find your supervisor</strong>
+                  <p>Explore research areas and rank your preferences.</p>
+                  <button
+                    type="button"
+                    className={styles.supervisorShortcutButton}
+                    onClick={() => setActivePage("supervisor")}
+                  >
+                    Browse supervisors <span aria-hidden="true">↗</span>
+                  </button>
+                </section>
+                <ProposalStatusCard accessToken={accessToken} />
+                <DashboardProgressCard
+                  key={groupRefreshKey}
+                  accessToken={accessToken}
+                  onViewProgress={() => setActivePage("progress")}
+                />
               </div>
 
               <div className={styles.panelsGrid}>

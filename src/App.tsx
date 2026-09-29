@@ -149,12 +149,18 @@ function App() {
       return (
         <StudentDashboard
           name={profile.name}
+          photoUrl={profile.photo_url}
           accessToken={accessToken}
           theme={theme}
           onToggleTheme={() =>
             setTheme((previous) => (previous === "dark" ? "light" : "dark"))
           }
           onSignOut={signOut}
+          onProfileNameChange={(updatedName) =>
+            setProfile((previous) =>
+              previous ? { ...previous, name: updatedName } : previous,
+            )
+          }
         />
       );
     }

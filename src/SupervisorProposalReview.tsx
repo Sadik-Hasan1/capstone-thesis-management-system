@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import styles from "./SupervisorDashboard.module.css";
+import { supervisorApiUrl } from "./lib/supervisorApi";
 
 type SupervisorProposalReviewProps = {
   accessToken: string;
@@ -25,8 +26,6 @@ type Proposal = {
   topics: ProposalTopic[];
   duplicate_warning?: string | null;
 };
-
-const API_BASE_URL = "https://projectsphere-39m1.onrender.com";
 
 function getErrorMessage(data: unknown, fallback: string) {
   if (
@@ -55,6 +54,7 @@ export default function SupervisorProposalReview({
   const [feedback, setFeedback] = useState("");
   const [deadline, setDeadline] = useState("");
   const [suggestedArea, setSuggestedArea] = useState("");
+  const [assignedTitle, setAssignedTitle] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
 
@@ -69,7 +69,7 @@ export default function SupervisorProposalReview({
     async function loadProposals() {
       try {
         const response = await fetch(
-          `${API_BASE_URL}/proposals/pending-review`,
+          supervisorApiUrl("/proposals/pending-review"),
           {
             headers: {
               Authorization: `Bearer ${accessToken}`,
@@ -116,6 +116,7 @@ export default function SupervisorProposalReview({
     setFeedback("");
     setDeadline("");
     setSuggestedArea("");
+    setAssignedTitle("");
     setActionMessage("");
     setError("");
   }
@@ -134,7 +135,7 @@ export default function SupervisorProposalReview({
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/proposals/${selectedProposalId}/approve`,
+        supervisorApiUrl(`/proposals/${selectedProposalId}/approve`),
         {
           method: "POST",
           headers: {
@@ -183,7 +184,7 @@ export default function SupervisorProposalReview({
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/proposals/${selectedProposalId}/reject`,
+        supervisorApiUrl(`/proposals/${selectedProposalId}/reject`),
         {
           method: "POST",
           headers: {
@@ -218,6 +219,37 @@ export default function SupervisorProposalReview({
           ? submitError.message
           : "Unable to request revision.",
       );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function assignTopic(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedProposalId || !assignedTitle.trim() || isSubmitting) return;
+    if (!window.confirm("Assign this topic to the group?")) return;
+    setIsSubmitting(true);
+    setError("");
+    setActionMessage("");
+    try {
+      const response = await fetch(
+        supervisorApiUrl(`/proposals/${selectedProposalId}/assign-topic`),
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ title: assignedTitle.trim() }),
+        },
+      );
+      const data = (await response.json()) as { message?: string; detail?: string };
+      if (!response.ok) throw new Error(getErrorMessage(data, "Could not assign topic."));
+      setProposals((previous) => previous.filter((item) => item.id !== selectedProposalId));
+      setSelectedProposalId(null);
+      setActionMessage(data.message || "Topic assigned.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not assign topic.");
     } finally {
       setIsSubmitting(false);
     }
@@ -373,7 +405,7 @@ export default function SupervisorProposalReview({
                         {isSubmitting ? "Saving…" : "Approve selected topic"}
                       </button>
 
-                      <form
+                      {proposal.round_number === 1 && <form
                         className={styles.revisionForm}
                         onSubmit={requestRevision}
                       >
@@ -440,7 +472,22 @@ export default function SupervisorProposalReview({
                         >
                           {isSubmitting ? "Saving…" : "Send revision request"}
                         </button>
-                      </form>
+                      </form>}
+                      {(proposal.round_number >= 2 ||
+                        (proposal.resubmission_deadline &&
+                          new Date(proposal.resubmission_deadline).getTime() < Date.now())) && (
+                        <form className={styles.revisionForm} onSubmit={assignTopic}>
+                          <h4>Assign topic directly</h4>
+                          <label className={styles.reviewLabel} htmlFor="assigned-topic-title">
+                            Topic title</label>
+                          <input id="assigned-topic-title" className={styles.reviewInput}
+                            value={assignedTitle} required disabled={isSubmitting}
+                            onChange={(event) => setAssignedTitle(event.target.value)} />
+                          <button type="submit" className={styles.primaryButton}
+                            disabled={isSubmitting || !assignedTitle.trim()}>
+                            {isSubmitting ? "Assigning…" : "Assign topic"}</button>
+                        </form>
+                      )}
                     </div>
                   )}
                 </article>

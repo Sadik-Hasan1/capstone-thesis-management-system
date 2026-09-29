@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import styles from "./SupervisorDashboard.module.css";
+import { supervisorApiUrl } from "./lib/supervisorApi";
 
 type SupervisorGroupsProps = {
   accessToken: string;
@@ -21,8 +22,6 @@ type AssignedGroup = {
   members: GroupMember[];
 };
 
-const API_BASE_URL = "https://projectsphere-39m1.onrender.com";
-
 export default function SupervisorGroups({
   accessToken,
   onBack,
@@ -30,6 +29,7 @@ export default function SupervisorGroups({
   const [groups, setGroups] = useState<AssignedGroup[]>([]);
   const [isLoading, setIsLoading] = useState(Boolean(accessToken));
   const [error, setError] = useState("");
+  const [expandedGroupId, setExpandedGroupId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!accessToken) {
@@ -41,7 +41,7 @@ export default function SupervisorGroups({
 
     async function loadGroups() {
       try {
-        const response = await fetch(`${API_BASE_URL}/supervisors/me/groups`, {
+        const response = await fetch(supervisorApiUrl("/supervisors/me/groups"), {
           headers: {
             Authorization: `Bearer ${accessToken}`,
           },
@@ -174,11 +174,22 @@ export default function SupervisorGroups({
                 <button
                   type="button"
                   className={styles.primaryButton}
-                  disabled
-                  title="Group details will be connected later"
+                  aria-expanded={expandedGroupId === group.id}
+                  onClick={() => setExpandedGroupId((current) =>
+                    current === group.id ? null : group.id)}
                 >
-                  View group details
+                  {expandedGroupId === group.id ? "Hide members" : "View members"}
                 </button>
+                {expandedGroupId === group.id && (
+                  <div className={styles.reviewForm}>
+                    {group.members.map((member) => (
+                      <div key={member.id} className={styles.groupInfo}>
+                        <div><span>{member.id === group.leader_id ? "Group leader" : "Member"}</span>
+                          <strong>{member.name}</strong><small>{member.email}</small></div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </article>
             ))}
           </div>

@@ -1384,3 +1384,34 @@
 .supervisorShell[data-theme="light"] .searchInput {
   color: #172033 !important;
 }
+
+/* Live task review layout and theme colors */
+.taskCard {
+  flex-wrap: wrap;
+  border-color: var(--su-border);
+  background: var(--su-glass);
+}
+
+.taskCard > .reviewForm {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+.taskCard h3 {
+  color: var(--su-text);
+}
+
+.taskCard p,
+.taskCard span {
+  color: var(--su-muted);
+}
+
+.taskMessage {
+  color: var(--su-success);
+}
+
+.chatPanel a,
+.taskCard a {
+  color: var(--su-focus);
+  overflow-wrap: anywhere;
+}

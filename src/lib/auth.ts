@@ -310,7 +310,17 @@ export type UserProfile = {
   name: string;
   email: string;
   role: string;
+  photo_url: string | null;
 };
+
+function profilePhotoUrl(value: string | null, baseUrl: string): string | null {
+  if (!value) return null;
+  try {
+    return new URL(value, `${baseUrl.replace(/\/+$/, "")}/`).toString();
+  } catch {
+    return null;
+  }
+}
 
 export async function getProfile(accessToken: string): Promise<UserProfile> {
   const baseUrl = import.meta.env.VITE_API_BASE_URL;
@@ -365,7 +375,9 @@ export async function getProfile(accessToken: string): Promise<UserProfile> {
     !("email" in data) ||
     typeof data.email !== "string" ||
     !("role" in data) ||
-    typeof data.role !== "string"
+    typeof data.role !== "string" ||
+    !("photo_url" in data) ||
+    (data.photo_url !== null && typeof data.photo_url !== "string")
   ) {
     throw new Error("The server returned an unexpected profile.");
   }
@@ -375,5 +387,6 @@ export async function getProfile(accessToken: string): Promise<UserProfile> {
     name: data.name,
     email: data.email,
     role: data.role,
+    photo_url: profilePhotoUrl(data.photo_url, baseUrl),
   };
 }

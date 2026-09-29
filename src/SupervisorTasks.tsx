@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import styles from "./SupervisorDashboard.module.css";
+import SupervisorTaskActions from "./SupervisorTaskActions";
+import { supervisorApiUrl } from "./lib/supervisorApi";
 
 type SupervisorTasksProps = {
   accessToken: string;
@@ -19,8 +21,6 @@ type Task = {
   deadline: string;
   reference_file_url: string | null;
 };
-
-const API_BASE_URL = "https://projectsphere-39m1.onrender.com";
 
 function getErrorMessage(data: unknown, fallback: string) {
   if (
@@ -47,6 +47,7 @@ export default function SupervisorTasks({ accessToken }: SupervisorTasksProps) {
   const [taskDeadline, setTaskDeadline] = useState("");
   const [referenceFile, setReferenceFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
+  const [taskRefresh, setTaskRefresh] = useState(0);
 
   useEffect(() => {
     if (!accessToken) {
@@ -58,7 +59,7 @@ export default function SupervisorTasks({ accessToken }: SupervisorTasksProps) {
 
     async function loadGroups() {
       try {
-        const response = await fetch(`${API_BASE_URL}/supervisors/me/groups`, {
+        const response = await fetch(supervisorApiUrl("/supervisors/me/groups"), {
           headers: {
             Authorization: `Bearer ${accessToken}`,
           },
@@ -116,7 +117,7 @@ export default function SupervisorTasks({ accessToken }: SupervisorTasksProps) {
 
       try {
         const response = await fetch(
-          `${API_BASE_URL}/groups/${selectedGroupId}/tasks`,
+          supervisorApiUrl(`/groups/${selectedGroupId}/tasks`),
           {
             headers: {
               Authorization: `Bearer ${accessToken}`,
@@ -153,7 +154,7 @@ export default function SupervisorTasks({ accessToken }: SupervisorTasksProps) {
     return () => {
       isCurrent = false;
     };
-  }, [accessToken, selectedGroupId]);
+  }, [accessToken, selectedGroupId, taskRefresh]);
 
   async function handleCreateTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -174,7 +175,7 @@ export default function SupervisorTasks({ accessToken }: SupervisorTasksProps) {
       }
 
       const response = await fetch(
-        `${API_BASE_URL}/groups/${selectedGroupId}/tasks`,
+        supervisorApiUrl(`/groups/${selectedGroupId}/tasks`),
         {
           method: "POST",
           headers: {
@@ -369,6 +370,11 @@ export default function SupervisorTasks({ accessToken }: SupervisorTasksProps) {
                     </div>
 
                     <span>Due {new Date(task.deadline).toLocaleString()}</span>
+                    <SupervisorTaskActions
+                      task={task}
+                      accessToken={accessToken}
+                      onChanged={() => setTaskRefresh((value) => value + 1)}
+                    />
                   </article>
                 ))}
               </div>

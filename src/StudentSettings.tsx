@@ -1,36 +1,116 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import styles from "./StudentSettings.module.css";
 
 type StudentSettingsProps = {
   name: string;
+  accessToken: string;
   theme: "light" | "dark";
   onToggleTheme: () => void;
+  onNameChange: (name: string) => void;
   onBack: () => void;
   profilePhoto: string | null;
   onProfilePhotoChange: (photo: string) => void;
 };
 
+function apiBase(): string {
+  const value = import.meta.env.VITE_API_BASE_URL;
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error("API address is missing.");
+  }
+  return value.replace(/\/+$/, "");
+}
+
+function resolvePhotoUrl(url: string): string {
+  if (/^(https?:|data:)/i.test(url)) return url;
+  return new URL(url, `${apiBase()}/`).toString();
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Request failed. Please try again.";
+}
+
+async function settingsRequest<T = unknown>(
+  accessToken: string,
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const response = await fetch(`${apiBase()}${path}`, {
+    ...options,
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${accessToken}`,
+      ...(typeof options.body === "string" ? { "Content-Type": "application/json" } : {}),
+      ...options.headers,
+    },
+  });
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = data && typeof data === "object" && "detail" in data
+      ? (data as {detail?: unknown}).detail : null;
+    throw new Error(typeof detail === "string" ? detail : `Request failed (${response.status}).`);
+  }
+  return data as T;
+}
+
 export default function StudentSettings({
   name,
+  accessToken,
   theme,
   onToggleTheme,
+  onNameChange,
   profilePhoto,
   onProfilePhotoChange,
   onBack,
 }: StudentSettingsProps) {
   const [displayName, setDisplayName] = useState(name);
   const [message, setMessage] = useState("");
-  const [photoPreview, setPhotoPreview] = useState("");
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoInputKey, setPhotoInputKey] = useState(0);
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [themeBusy, setThemeBusy] = useState(false);
+  const [themeMessage, setThemeMessage] = useState("");
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState("");
-  const [deadlineNotifications, setDeadlineNotifications] = useState(true);
-  const [messageNotifications, setMessageNotifications] = useState(true);
+  const [photoFailed, setPhotoFailed] = useState(false);
 
-  function handlePasswordSave(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    return () => {
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
+    };
+  }, [photoPreview]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadProfile() {
+      try {
+        const profile = await settingsRequest<{name: string; email: string}>(
+          accessToken, "/settings/profile", { signal: controller.signal },
+        );
+        if (!controller.signal.aborted) {
+          setDisplayName(profile.name);
+          setEmail(profile.email);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setEmail("Unavailable");
+          setMessage(errorMessage(error));
+        }
+      }
+    }
+    void loadProfile();
+    return () => controller.abort();
+  }, [accessToken]);
+
+  async function handlePasswordSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (passwordBusy) return;
+    const form = event.currentTarget;
 
-    const formData = new FormData(event.currentTarget);
+    const formData = new FormData(form);
     const newPassword = String(formData.get("new-password") ?? "");
     const confirmPassword = String(formData.get("confirm-password") ?? "");
 
@@ -44,37 +124,111 @@ export default function StudentSettings({
       return;
     }
 
-    setPasswordMessage(
-      "Password form is ready. It will work after backend connection.",
-    );
+    setPasswordBusy(true);
+    setPasswordMessage("");
+    try {
+      await settingsRequest(accessToken, "/settings/change-password", {
+        method: "POST",
+        body: JSON.stringify({
+          current_password: String(formData.get("current-password") ?? ""),
+          new_password: newPassword,
+        }),
+      });
+      form.reset();
+      setPasswordMessage("Password changed successfully.");
+    } catch (error) {
+      setPasswordMessage(errorMessage(error));
+    } finally {
+      setPasswordBusy(false);
+    }
   }
 
   function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-
     if (!file) return;
-
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      const photo = String(reader.result);
-
-      setPhotoPreview(photo);
-      onProfilePhotoChange(photo);
-    };
-
-    reader.readAsDataURL(file);
+    if (!file.type.startsWith("image/")) {
+      setMessage("Choose an image file.");
+      return;
+    }
+    setSelectedPhoto(file);
+    setPhotoPreview(URL.createObjectURL(file));
+    setMessage("");
   }
 
-  function handleProfileSave(event: FormEvent<HTMLFormElement>) {
+  async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
+    if (busy) return;
     if (!displayName.trim()) {
       setMessage("Your display name cannot be empty.");
       return;
     }
+    const nameChanged = displayName.trim() !== name;
+    if (!nameChanged && !selectedPhoto) {
+      setMessage("Choose a photo or change your name first.");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    try {
+      if (nameChanged) {
+        const profile = await settingsRequest<{ name: string }>(
+          accessToken, "/settings/profile", {
+            method: "PATCH", body: JSON.stringify({ name: displayName.trim() }),
+          },
+        );
+        setDisplayName(profile.name);
+        onNameChange(profile.name);
+      }
 
-    setMessage("Profile changes are saved in this UI preview only.");
+      if (selectedPhoto) {
+        const body = new FormData();
+        body.append("photo", selectedPhoto);
+        const profile = await settingsRequest<{ photo_url: string | null }>(
+          accessToken, "/settings/profile/photo", { method: "POST", body },
+        );
+        if (!profile.photo_url) {
+          throw new Error("Photo uploaded, but the server did not return its URL.");
+        }
+        const photoUrl = resolvePhotoUrl(profile.photo_url);
+        await new Promise<void>((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => resolve();
+          image.onerror = () => reject(new Error(
+            "Photo uploaded, but its saved URL could not be displayed.",
+          ));
+          image.src = photoUrl;
+        });
+        setPhotoFailed(false);
+        onProfilePhotoChange(photoUrl);
+        setSelectedPhoto(null);
+        setPhotoPreview(null);
+        setPhotoInputKey((previous) => previous + 1);
+      }
+
+      setMessage(selectedPhoto ? "Profile photo saved." : "Display name saved.");
+    } catch (error) {
+      setMessage(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveTheme() {
+    if (themeBusy) return;
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    setThemeBusy(true);
+    setThemeMessage("");
+    try {
+      await settingsRequest(accessToken, "/settings/theme", {
+        method: "PATCH", body: JSON.stringify({ theme: nextTheme }),
+      });
+      onToggleTheme();
+      setThemeMessage("Theme saved to your account.");
+    } catch (error) {
+      setThemeMessage(errorMessage(error));
+    } finally {
+      setThemeBusy(false);
+    }
   }
 
   return (
@@ -91,28 +245,24 @@ export default function StudentSettings({
         </button>
       </div>
 
-      <p className={styles.notice}>
-        Some account actions will be connected after backend integration.
-      </p>
-
       <div className={styles.settingsGrid}>
+        <div className={styles.settingsColumn}>
         <section className={styles.card}>
           <div className={styles.cardHeader}>
             <div>
               <p className={styles.eyebrow}>PROFILE</p>
               <h2>Your information</h2>
-              {profilePhoto && (
-                <img
-                  src={profilePhoto}
-                  alt="Profile preview"
-                  className={styles.profilePhoto}
-                />
-              )}
             </div>
 
             <span className={styles.avatar}>
               {photoPreview ? (
-                <img src={photoPreview} alt={`${name} profile`} />
+                <img src={photoPreview} alt="Selected profile preview" />
+              ) : profilePhoto && !photoFailed ? (
+                <img
+                  src={profilePhoto}
+                  alt=""
+                  onError={() => setPhotoFailed(true)}
+                />
               ) : (
                 name
                   .split(/\s+/)
@@ -126,7 +276,20 @@ export default function StudentSettings({
           </div>
           <label htmlFor="student-profile-photo">Profile photo</label>
 
-          <input type="file" accept="image/*" onChange={handlePhotoChange} />
+          <input
+            key={photoInputKey}
+            id="student-profile-photo"
+            className={styles.photoInput}
+            type="file"
+            accept="image/*"
+            onChange={handlePhotoChange}
+            disabled={busy}
+          />
+          {selectedPhoto && (
+            <p className={styles.photoHint}>
+              Selected: {selectedPhoto.name}. Press Save profile to upload it.
+            </p>
+          )}
           <form className={styles.form} onSubmit={handleProfileSave}>
             <label htmlFor="student-display-name">Display name</label>
             <input
@@ -142,8 +305,8 @@ export default function StudentSettings({
             <label>Account role</label>
             <div className={styles.readonlyField}>Student</div>
 
-            <button type="submit" className={styles.primaryButton}>
-              Save profile
+            <button type="submit" className={styles.primaryButton} disabled={busy}>
+              {busy ? "Saving…" : "Save profile"}
             </button>
 
             {message && (
@@ -153,39 +316,6 @@ export default function StudentSettings({
             )}
           </form>
         </section>
-
-        <section className={styles.card}>
-          <p className={styles.eyebrow}>ACCOUNT DETAILS</p>
-          <h2>Student information</h2>
-
-          <div className={styles.infoList}>
-            <div>
-              <span>Full name</span>
-              <strong>{displayName || "Not available"}</strong>
-            </div>
-
-            <div>
-              <span>Email address</span>
-              <strong>Will appear after backend connection</strong>
-            </div>
-
-            <div>
-              <span>Student ID</span>
-              <strong>Will appear after backend connection</strong>
-            </div>
-
-            <div>
-              <span>Department</span>
-              <strong>Will appear after backend connection</strong>
-            </div>
-
-            <div>
-              <span>Academic term</span>
-              <strong>Will appear after backend connection</strong>
-            </div>
-          </div>
-        </section>
-
         <section className={styles.card}>
           <p className={styles.eyebrow}>APPEARANCE</p>
           <h2>Theme preference</h2>
@@ -206,59 +336,19 @@ export default function StudentSettings({
             <button
               type="button"
               className={styles.secondaryButton}
-              onClick={onToggleTheme}
+              onClick={() => void saveTheme()}
+              disabled={themeBusy}
             >
-              Use {theme === "dark" ? "light" : "dark"} mode
+              {themeBusy ? "Saving…" : `Use ${theme === "dark" ? "light" : "dark"} mode`}
             </button>
           </div>
+          {themeMessage && <p className={styles.statusMessage} role="status">{themeMessage}</p>}
         </section>
-
-        <section className={styles.card}>
-          <p className={styles.eyebrow}>NOTIFICATIONS</p>
-          <h2>Notification preferences</h2>
-          <p className={styles.description}>
-            Choose which updates you want to receive.
-          </p>
-
-          <div className={styles.preferenceList}>
-            <label className={styles.preferenceRow}>
-              <span>
-                <strong>Deadline reminders</strong>
-                <small>Get reminders before task deadlines.</small>
-              </span>
-
-              <input
-                type="checkbox"
-                checked={deadlineNotifications}
-                onChange={(event) =>
-                  setDeadlineNotifications(event.target.checked)
-                }
-              />
-            </label>
-
-            <label className={styles.preferenceRow}>
-              <span>
-                <strong>Group messages</strong>
-                <small>Get notified when your group receives a message.</small>
-              </span>
-
-              <input
-                type="checkbox"
-                checked={messageNotifications}
-                onChange={(event) =>
-                  setMessageNotifications(event.target.checked)
-                }
-              />
-            </label>
-          </div>
-        </section>
-
         <section className={styles.card}>
           <p className={styles.eyebrow}>SECURITY</p>
           <h2>Password & security</h2>
           <p className={styles.description}>
-            Change your password securely. Password updates will be activated
-            after the account settings API is connected.
+            Confirm your current password to set a new one.
           </p>
 
           <button
@@ -301,8 +391,8 @@ export default function StudentSettings({
                 required
               />
 
-              <button type="submit" className={styles.primaryButton}>
-                Save new password
+              <button type="submit" className={styles.primaryButton} disabled={passwordBusy}>
+                {passwordBusy ? "Saving…" : "Save new password"}
               </button>
 
               {passwordMessage && (
@@ -313,6 +403,33 @@ export default function StudentSettings({
             </form>
           )}
         </section>
+        </div>
+        <div className={styles.settingsColumn}>
+        <section className={styles.card}>
+          <p className={styles.eyebrow}>ACCOUNT DETAILS</p>
+          <h2>Student information</h2>
+
+          <div className={styles.infoList}>
+            <div>
+              <span>Full name</span>
+              <strong>{name}</strong>
+            </div>
+
+            <div>
+              <span>Email address</span>
+              <strong>{email || "Loading…"}</strong>
+            </div>
+            <div><span>Account role</span><strong>Student</strong></div>
+          </div>
+        </section>
+        <section className={styles.card}>
+          <p className={styles.eyebrow}>NOTIFICATIONS</p>
+          <h2>Updates</h2>
+          <p className={styles.description}>
+            Notification preferences are not available in account settings yet.
+          </p>
+        </section>
+        </div>
       </div>
     </section>
   );

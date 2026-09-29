@@ -6,6 +6,8 @@ import SupervisorProposalReview from "./SupervisorProposalReview";
 import SupervisorTasks from "./SupervisorTasks";
 import SupervisorThesisReview from "./SupervisorThesisReview";
 import SupervisorChat from "./SupervisorChat";
+import SupervisorOverview from "./SupervisorOverview";
+import SupervisorProfile from "./SupervisorProfile";
 import ProjectSphereBrandIcon from "./ProjectSphereBrandIcon";
 
 type SupervisorDashboardProps = {
@@ -16,7 +18,7 @@ type SupervisorDashboardProps = {
   onSignOut: () => void;
 };
 
-type Page = "overview" | "groups" | "proposals" | "tasks" | "thesis";
+type Page = "overview" | "groups" | "proposals" | "tasks" | "thesis" | "profile";
 type Popup = "profile" | "notifications" | null;
 type IconName = Page | "search" | "bell" | "chat" | "theme" | "close";
 
@@ -35,6 +37,7 @@ function Icon({ name }: { name: IconName }) {
     theme:
       "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5 19 19 M5 19l1.5-1.5 M17.5 6.5 19 5",
     close: "M6 6l12 12 M18 6 6 18",
+    profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21a8 8 0 0 1 16 0",
   };
 
   return (
@@ -311,7 +314,7 @@ export default function SupervisorDashboard({
               >
                 <div className={styles.profileIdentity}>
                   <strong>{name}</strong>
-                  <small>Supervisor · UI preview</small>
+                  <small>Supervisor</small>
                 </div>
 
                 <button
@@ -329,9 +332,10 @@ export default function SupervisorDashboard({
                 <button
                   type="button"
                   className={styles.dropdownButton}
-                  disabled
+                  onClick={() => navigate("profile")}
                 >
-                  Profile & settings — coming soon
+                  <Icon name="profile" />
+                  Profile & settings
                 </button>
 
                 <button
@@ -339,7 +343,7 @@ export default function SupervisorDashboard({
                   className={`${styles.dropdownButton} ${styles.signOut}`}
                   onClick={onSignOut}
                 >
-                  Sign out / Exit preview
+                  Sign out
                 </button>
               </section>
             )}
@@ -352,66 +356,11 @@ export default function SupervisorDashboard({
           className={styles.supervisorContent}
         >
           {activePage === "overview" && (
-            <>
-              <div className={styles.heading}>
-                <div>
-                  <h1>Welcome back, {firstName}!</h1>
-                  <p>
-                    Review proposals, manage assigned groups, and track student
-                    work.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  className={styles.primaryButton}
-                  onClick={() => navigate("groups")}
-                >
-                  View my groups
-                </button>
-              </div>
-
-              <p className={styles.previewNotice}>
-                UI preview — live counts and review queues are not loaded.
-              </p>
-
-              <section
-                className={styles.metricsGrid}
-                aria-label="Workspace summary"
-              >
-                {[
-                  ["Assigned Groups", "Your assigned student groups"],
-                  ["Pending Proposals", "Proposals waiting for review"],
-                  ["Pending Evidence", "Student evidence to verify"],
-                  ["Thesis Reviews", "Final documents to review"],
-                ].map(([label, description]) => (
-                  <article className={styles.metricCard} key={label}>
-                    <span>{label}</span>
-                    <strong>—</strong>
-                    <small>{description}</small>
-                  </article>
-                ))}
-              </section>
-
-              <section className={styles.panel}>
-                <div className={styles.panelHeader}>
-                  <h2>Recent Proposal Reviews</h2>
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={() => navigate("proposals")}
-                  >
-                    View all
-                  </button>
-                </div>
-
-                <div className={styles.emptyState}>
-                  <Icon name="proposals" />
-                  <strong>Proposal review preview</strong>
-                  <p>Live submissions will appear here when connected.</p>
-                </div>
-              </section>
-            </>
+            <SupervisorOverview
+              accessToken={accessToken}
+              firstName={firstName}
+              onNavigate={navigate}
+            />
           )}
 
           {activePage === "groups" && (
@@ -435,6 +384,13 @@ export default function SupervisorDashboard({
           {activePage === "thesis" && (
             <SupervisorThesisReview accessToken={accessToken} />
           )}
+
+          {activePage === "profile" && (
+            <SupervisorProfile
+              accessToken={accessToken}
+              onBack={() => navigate("overview")}
+            />
+          )}
         </main>
       </div>
 
@@ -455,7 +411,7 @@ export default function SupervisorDashboard({
                 <Icon name="close" />
               </button>
             </div>
-            <SupervisorChat />
+            <SupervisorChat accessToken={accessToken} />
           </section>
         )}
 
