@@ -1,3 +1,4 @@
+import StudentProjectJourney from "./StudentProjectJourney";
 import GroupChatPanel from "./GroupChatPanel";
 import StudentThesisRepository from "./StudentThesisRepository";
 import StudentEvidence from "./StudentEvidence";
@@ -10,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { MyGroup } from "./lib/groups";
 import ProjectSphereBrandIcon from "./ProjectSphereBrandIcon";
+import OverviewSpotlight from "./OverviewSpotlight";
 import StudentProgress from "./StudentProgress";
 import DashboardProgressCard from "./DashboardProgressCard";
 import UpcomingDeadlines from "./UpcomingDeadlines";
@@ -2278,6 +2280,23 @@ export default function StudentDashboard({
                 </div>
 
               </div>
+
+              <OverviewSpotlight
+                portal="student"
+                eyebrow="Your next step"
+                title="Move your project forward"
+                description="See your group, check proposal updates, and keep track of the next deadline."
+                primaryLabel="Open my group"
+                onPrimary={() => setActivePage("my-group")}
+                secondaryLabel="View progress"
+                onSecondary={() => setActivePage("progress")}
+              />
+
+              <StudentProjectJourney
+                key={groupRefreshKey}
+                accessToken={accessToken}
+                onNavigate={(page) => setActivePage(page)}
+              />
 
               <div className={styles.statsGrid}>
                 <MyGroupCard

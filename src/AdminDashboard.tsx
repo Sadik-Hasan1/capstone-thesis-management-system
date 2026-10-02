@@ -6,6 +6,7 @@ import AdminGroups from "./AdminGroups";
 import AdminSemesters from "./AdminSemesters";
 import AdminThesisOversight from "./AdminThesisOversight";
 import ProjectSphereBrandIcon from "./ProjectSphereBrandIcon";
+import OverviewSpotlight from "./OverviewSpotlight";
 
 type AdminDashboardProps = {
   name: string;
@@ -235,6 +236,17 @@ export default function AdminDashboard({
                   </p>
                 </div>
               </div>
+
+              <OverviewSpotlight
+                portal="admin"
+                eyebrow="Admin workspace"
+                title="Keep the academic workflow on track"
+                description="Review groups, manage supervisor assignments, and prepare the active semester."
+                primaryLabel="Manage groups"
+                onPrimary={() => setActivePage("groups")}
+                secondaryLabel="View supervisors"
+                onSecondary={() => setActivePage("supervisors")}
+              />
 
               {overviewError && <p className={styles.errorMessage} role="alert">{overviewError}</p>}
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import styles from "./SupervisorDashboard.module.css";
 import { supervisorRequest } from "./lib/supervisorApi";
+import OverviewSpotlight from "./OverviewSpotlight";
 
 type Props = {
   accessToken: string;
@@ -50,9 +51,17 @@ export default function SupervisorOverview({ accessToken, firstName, onNavigate 
       <div className={styles.heading}>
         <div><h1>Welcome back, {firstName}!</h1>
           <p>Review proposals, manage assigned groups, and track student work.</p></div>
-        <button type="button" className={styles.primaryButton} onClick={() => onNavigate("groups")}>
-          View my groups</button>
       </div>
+      <OverviewSpotlight
+        portal="supervisor"
+        eyebrow="Review workspace"
+        title={summary.proposals ? `${summary.proposals} proposals awaiting review` : "Guide your groups forward"}
+        description="Review submitted proposals, follow up on tasks, and support your assigned groups."
+        primaryLabel="Review proposals"
+        onPrimary={() => onNavigate("proposals")}
+        secondaryLabel="View my groups"
+        onSecondary={() => onNavigate("groups")}
+      />
       {error && <p className={styles.reviewError} role="alert">{error}</p>}
       <section className={styles.metricsGrid} aria-label="Workspace summary">
         {([
@@ -71,6 +80,9 @@ export default function SupervisorOverview({ accessToken, firstName, onNavigate 
           <button type="button" className={styles.secondaryButton} onClick={() => onNavigate("proposals")}>
             View all</button></div>
         {loading ? <div className={styles.emptyState}><strong>Loading proposals…</strong></div> :
+          summary.proposals === null ? <div className={styles.emptyState} role="alert">
+            <strong>Could not load proposals</strong>
+            <p>Open Proposal Review to retry.</p></div> :
           recent.length === 0 ? <div className={styles.emptyState}>
             <strong>No proposals awaiting review</strong>
             <p>New proposals from assigned groups will appear here.</p></div> :
