@@ -96,3 +96,13 @@
   .actions button { transition: none; }
   .actions button:hover { transform: none; }
 }
+
+/* student-overview-refinement-v1 */
+.spotlight[data-portal="student"]{min-height:0;padding:22px 26px;margin-bottom:20px;border-radius:20px}
+.spotlight[data-portal="student"] .content{max-width:720px}
+.spotlight[data-portal="student"] .eyebrow{margin-bottom:9px;font-size:10px}
+.spotlight[data-portal="student"] .content h2{font-size:clamp(22px,2.2vw,28px)}
+.spotlight[data-portal="student"] .description{margin:8px 0 16px;font-size:13px;max-width:65ch}
+.spotlight[data-portal="student"] .actions button{min-height:38px;padding:8px 14px}
+.spotlight[data-portal="student"] .art{width:125px;height:125px;right:5%;opacity:.32}
+@media(max-width:700px){.spotlight[data-portal="student"]{padding:20px}.spotlight[data-portal="student"] .art{display:none}}
