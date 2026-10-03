@@ -1,0 +1,34 @@
+from pathlib import Path
+import shutil, subprocess, tempfile
+
+dashboard = Path("src/StudentDashboard.tsx")
+styles = Path("src/StudentDashboard.module.css")
+if not Path("package.json").is_file() or not dashboard.is_file() or not styles.is_file():
+    raise SystemExit("Run inside projectsphere-frontend. Required files are missing.")
+replacements_tsx = [('      if (!target.closest(`.${styles.moreMenuWrapper}`)) {\n        setMoreMenuOpen(false);\n        setNotificationOpen(false);\n        setResearchMenuOpen(false);\n      }\n', '      if (!target.closest(`.${styles.moreMenuWrapper}`)) {\n        setMoreMenuOpen(false);\n        setResearchMenuOpen(false);\n      }\n      if (!target.closest(`.${styles.notificationWrapper}`)) {\n        setNotificationOpen(false);\n      }\n'), ('            <div className={styles.notificationWrapper}>\n              <button\n                type="button"\n                className={`${styles.iconButton} ${styles.notificationButton}`}\n                onClick={() => setNotificationOpen((previous) => !previous)}\n                aria-label="Open notifications"\n                aria-haspopup="menu"\n                aria-expanded={notificationOpen}\n                title="Notifications"\n              >\n                <Icon name="bell" size={20} />\n\n                <span\n                  className={styles.notificationBadge}\n                  aria-label="No new notifications"\n                >\n                  0\n                </span>\n              </button>\n\n              {notificationOpen && (\n                <div className={styles.notificationMenu} role="menu">\n                  <h3>Notifications</h3>\n                  <p>No new notifications</p>\n                </div>\n              )}\n            </div>\n\n', '            <div className={styles.notificationWrapper}>\n              <button\n                type="button"\n                className={`${styles.iconButton} ${styles.notificationButton}`}\n                onClick={() => setNotificationOpen((previous) => !previous)}\n                aria-label="Open project updates"\n                aria-haspopup="dialog"\n                aria-expanded={notificationOpen}\n                title="Project updates"\n              >\n                <Icon name="bell" size={20} />\n              </button>\n\n              {notificationOpen && (\n                <div className={styles.notificationMenu} role="dialog" aria-label="Project updates">\n                  <h3>Project updates</h3>\n                  <p>Open a section for its latest status.</p>\n                  <div className={styles.notificationLinks}>\n                    <button type="button" onClick={() => { setActivePage("proposal"); setNotificationOpen(false); }}>\n                      Proposal status <span aria-hidden="true">↗</span>\n                    </button>\n                    <button type="button" onClick={() => { setActivePage("tasks"); setNotificationOpen(false); }}>\n                      Assigned tasks <span aria-hidden="true">↗</span>\n                    </button>\n                    <button type="button" onClick={() => { setActivePage("progress"); setNotificationOpen(false); }}>\n                      Project progress <span aria-hidden="true">↗</span>\n                    </button>\n                  </div>\n                </div>\n              )}\n            </div>\n\n')]
+replacements_css = [('.notificationButton {\n  position: relative;\n}\n\n.notificationBadge {\n  position: absolute;\n  top: -5px;\n  right: -5px;\n  display: grid;\n  place-items: center;\n  min-width: 20px;\n  height: 20px;\n  padding-inline: 5px;\n  border: 2px solid var(--color-surface);\n  border-radius: 999px;\n  background: #ef4444;\n  color: #ffffff;\n  font-size: 10px;\n  font-weight: 700;\n  line-height: 1;\n}\n\n', '.notificationButton {\n  position: relative;\n}\n\n'), ('.notificationMenu {\n  position: absolute;\n  top: calc(100% + 12px);\n  right: 0;\n  z-index: 40;\n  width: 260px;\n  padding: 16px;\n  border: 1px solid var(--border-color);\n  border-radius: 14px;\n  background: var(--panel-background);\n  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);\n  backdrop-filter: blur(18px);\n}\n\n.notificationMenu h3 {\n  margin: 0 0 8px;\n  font-size: 0.95rem;\n}\n\n.notificationMenu p {\n  margin: 0;\n  color: inherit;\n  opacity: 0.65;\n  font-size: 0.86rem;\n}\n', '.notificationMenu {\n  position: absolute;\n  top: calc(100% + 12px);\n  right: 0;\n  z-index: 40;\n  width: min(286px, calc(100vw - 32px));\n  padding: 16px;\n  border: 1px solid var(--color-border);\n  border-radius: 18px;\n  background: color-mix(in srgb, var(--color-surface) 92%, transparent);\n  color: var(--color-text);\n  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);\n  -webkit-backdrop-filter: blur(14px) saturate(125%);\n  backdrop-filter: blur(14px) saturate(125%);\n}\n\n.notificationMenu h3 {\n  margin: 0 0 8px;\n  font-size: 0.95rem;\n}\n\n.notificationMenu p {\n  margin: 0;\n  color: var(--color-muted);\n  font-size: 0.86rem;\n}\n\n.notificationLinks {\n  display: grid;\n  gap: 4px;\n  margin-top: 14px;\n}\n\n.notificationLinks button {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  width: 100%;\n  padding: 10px 12px;\n  border: 1px solid transparent;\n  border-radius: 10px;\n  background: transparent;\n  color: var(--color-text);\n  font: inherit;\n  font-size: 13px;\n  text-align: left;\n  cursor: pointer;\n}\n\n.notificationLinks button:hover,\n.notificationLinks button:focus-visible {\n  border-color: var(--color-border);\n  background: var(--color-glass);\n}\n\n.notificationLinks button:focus-visible {\n  outline: 2px solid var(--color-focus);\n  outline-offset: 2px;\n}\n')]
+
+def update(current, replacements, label):
+    if all(after in current for _, after in replacements):
+        return current
+    if any(current.count(before) != 1 for before, _ in replacements):
+        raise SystemExit(f"{label} differs from expected layout. No files changed.")
+    for before, after in replacements: current = current.replace(before, after, 1)
+    return current
+
+old_d, old_c = dashboard.read_text(), styles.read_text()
+new_d = update(old_d, replacements_tsx, "Student navigation")
+new_c = update(old_c, replacements_css, "Student styles")
+if new_d == old_d and new_c == old_c:
+    print("Already installed. Checking build.")
+else:
+    backup = Path(tempfile.mkdtemp(prefix="projectsphere-updates-menu-backup-"))
+    for file in (dashboard, styles): shutil.copy2(file, backup / file.name)
+    try:
+        dashboard.write_text(new_d)
+        styles.write_text(new_c)
+    except Exception:
+        for file in (dashboard, styles): shutil.copy2(backup / file.name, file)
+        raise
+    print("Project updates menu installed. Backup:", backup)
+subprocess.run(["npm", "run", "build"], check=True)
