@@ -412,7 +412,7 @@
 }
 
 .metricsGrid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-bottom: 24px;
 }
 
@@ -873,6 +873,13 @@
 
 .reviewSuccess {
   color: var(--su-success);
+}
+
+.reviewError.overviewError {
+  margin: 0 0 24px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgba(127, 29, 29, 0.08);
 }
 
 @media (max-width: 960px) {

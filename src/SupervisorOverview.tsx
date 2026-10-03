@@ -82,7 +82,7 @@ export default function SupervisorOverview({ accessToken, firstName, onNavigate 
         onSecondary={() => onNavigate(focus.page === "groups" ? "proposals" : "groups")}
       />
       {error && (
-        <div className={styles.reviewError} role="alert" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+        <div className={`${styles.reviewError} ${styles.overviewError}`} role="alert" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
           <span>{error}</span>
           <button type="button" className={styles.secondaryButton} onClick={() => setOverviewRetry(value => value + 1)}>
             Retry overview
