@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getMyGroup } from "./lib/groups";
+import { getMyGroup, GroupApiError } from "./lib/groups";
 import dashboardStyles from "./StudentDashboard.module.css";
 import styles from "./UpcomingDeadlines.module.css";
 
@@ -8,6 +8,7 @@ type Task = {
   title: string;
   deadline: string;
 };
+type DatedTask = Task & { isPast: boolean };
 
 type Props = {
   accessToken: string;
@@ -27,8 +28,8 @@ function isTask(value: unknown): value is Task {
 }
 
 export default function UpcomingDeadlines({ accessToken }: Props) {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">(
+  const [tasks, setTasks] = useState<DatedTask[]>([]);
+  const [status, setStatus] = useState<"loading" | "ready" | "no-group" | "error">(
     "loading",
   );
   const [attempt, setAttempt] = useState(0);
@@ -68,20 +69,26 @@ export default function UpcomingDeadlines({ accessToken }: Props) {
         }
 
         const now = Date.now();
-        const upcoming = result
+        const future = result
           .filter((task) => new Date(task.deadline).getTime() >= now)
-          .sort(
-            (a, b) =>
-              new Date(a.deadline).getTime() - new Date(b.deadline).getTime(),
-          )
-          .slice(0, 3);
+          .sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
+        const past = result
+          .filter((task) => new Date(task.deadline).getTime() < now)
+          .sort((a, b) => new Date(b.deadline).getTime() - new Date(a.deadline).getTime());
+        const recentPast = past.slice(0, Math.max(1, 3 - future.length));
+        const displayed: DatedTask[] = [
+          ...recentPast.map((task) => ({ ...task, isPast: true })),
+          ...future.slice(0, 3 - recentPast.length).map((task) => ({ ...task, isPast: false })),
+        ];
 
         if (!controller.signal.aborted) {
-          setTasks(upcoming);
+          setTasks(displayed);
           setStatus("ready");
         }
-      } catch {
-        if (!controller.signal.aborted) setStatus("error");
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setStatus(error instanceof GroupApiError && error.status === 404 ? "no-group" : "error");
+        }
       }
     }
 
@@ -93,13 +100,13 @@ export default function UpcomingDeadlines({ accessToken }: Props) {
   return (
     <section
       className={`${dashboardStyles.panel} ${styles.panel}`}
-      data-dashboard-search="Upcoming Deadlines"
+      data-dashboard-search="Upcoming Deadlines Task Deadlines"
       tabIndex={-1}
     >
       <div className={styles.header}>
         <div>
-          <h2 className={dashboardStyles.panelTitle}>Upcoming Deadlines</h2>
-          <p className={styles.caption}>Your next group task deadlines</p>
+          <h2 className={dashboardStyles.panelTitle}>Task Deadlines</h2>
+          <p className={styles.caption}>Recent and upcoming due dates</p>
         </div>
         <span className={styles.headerIcon} aria-hidden="true">
           ↗
@@ -124,12 +131,19 @@ export default function UpcomingDeadlines({ accessToken }: Props) {
         </div>
       )}
 
+      {status === "no-group" && (
+        <div className={styles.empty}>
+          <strong>Create or join a group first</strong>
+          <p>Your group’s task deadlines will appear here.</p>
+        </div>
+      )}
+
       {status === "ready" && tasks.length === 0 && (
         <div className={styles.empty}>
           <span className={styles.emptyIcon} aria-hidden="true">
             ✓
           </span>
-          <strong>No upcoming task deadlines</strong>
+          <strong>No task deadlines yet</strong>
           <p>New group tasks will appear here when assigned.</p>
         </div>
       )}
@@ -140,13 +154,16 @@ export default function UpcomingDeadlines({ accessToken }: Props) {
             <li className={styles.item} key={task.id}>
               <span className={styles.dot} aria-hidden="true" />
               <span className={styles.taskTitle}>{task.title}</span>
-              <time className={styles.date} dateTime={task.deadline}>
-                {new Intl.DateTimeFormat(undefined, {
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                }).format(new Date(task.deadline))}
-              </time>
+              <span className={styles.dateGroup}>
+                {task.isPast && <span className={styles.pastLabel}>Past due date</span>}
+                <time className={styles.date} dateTime={task.deadline}>
+                  {new Intl.DateTimeFormat(undefined, {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  }).format(new Date(task.deadline))}
+                </time>
+              </span>
             </li>
           ))}
         </ul>

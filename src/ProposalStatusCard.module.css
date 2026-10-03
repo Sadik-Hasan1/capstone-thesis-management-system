@@ -80,3 +80,18 @@
   color: var(--color-muted);
   font-size: 12px;
 }
+
+.retry {
+  margin-top: 12px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-focus);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.retry:hover { text-decoration: underline; }
+.retry:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; border-radius: 3px; }

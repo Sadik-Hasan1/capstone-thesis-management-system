@@ -33,6 +33,7 @@ export default function ProposalStatusCard({ accessToken }: Props) {
   const [status, setStatus] = useState<"loading" | "ready" | "empty" | "error">(
     "loading",
   );
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -85,7 +86,7 @@ export default function ProposalStatusCard({ accessToken }: Props) {
     void loadProposal();
 
     return () => controller.abort();
-  }, [accessToken]);
+  }, [accessToken, attempt]);
 
   const displayStatus = proposal?.status
     .replaceAll("_", " ")
@@ -148,9 +149,12 @@ export default function ProposalStatusCard({ accessToken }: Props) {
       )}
 
       {status === "error" && (
-        <div className={styles.content}>
+        <div className={styles.content} role="alert">
           <strong className={styles.value}>—</strong>
           <p className={styles.description}>Proposal status unavailable.</p>
+          <button type="button" className={styles.retry} onClick={() => setAttempt(value => value + 1)}>
+            Try again
+          </button>
         </div>
       )}
 

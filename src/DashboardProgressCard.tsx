@@ -42,6 +42,7 @@ export default function DashboardProgressCard({
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -90,7 +91,7 @@ export default function DashboardProgressCard({
     void loadProgress();
 
     return () => controller.abort();
-  }, [accessToken]);
+  }, [accessToken, attempt]);
 
   const hasTasks =
     status === "ready" && progress !== null && progress.total_tasks > 0;
@@ -128,7 +129,7 @@ export default function DashboardProgressCard({
             {status === "loading" ? "…" : hasTasks ? `${percent}%` : "—"}
           </p>
 
-          <p className={styles.description}>
+          <p className={styles.description} role={status === "error" ? "alert" : undefined}>
             {status === "loading"
               ? "Loading progress…"
               : status === "error"
@@ -155,9 +156,15 @@ export default function DashboardProgressCard({
         </div>
       </div>
 
-      <button type="button" className={styles.link} onClick={onViewProgress}>
-        View progress <span aria-hidden="true">→</span>
-      </button>
+      {status === "error" ? (
+        <button type="button" className={styles.link} onClick={() => setAttempt(value => value + 1)}>
+          Try again <span aria-hidden="true">↻</span>
+        </button>
+      ) : (
+        <button type="button" className={styles.link} onClick={onViewProgress}>
+          View progress <span aria-hidden="true">→</span>
+        </button>
+      )}
     </section>
   );
 }

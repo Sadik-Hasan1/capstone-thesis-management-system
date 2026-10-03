@@ -101,6 +101,7 @@ export default function AdminDashboard({
   const [counts, setCounts] = useState<Counts>(emptyCounts);
   const [overviewLoading, setOverviewLoading] = useState(true);
   const [overviewError, setOverviewError] = useState("");
+  const [overviewRetry, setOverviewRetry] = useState(0);
   useEffect(() => {
     if (activePage !== "overview") return;
     const controller = new AbortController();
@@ -132,7 +133,28 @@ export default function AdminDashboard({
     }
     void loadCounts();
     return () => controller.abort();
-  }, [accessToken, activePage]);
+  }, [accessToken, activePage, overviewRetry]);
+  const focus = overviewLoading
+    ? { title: "Loading system overview", description: "Checking people, groups, and semesters.",
+        label: "Manage groups", page: "groups" as AdminPage }
+    : counts.supervisors === 0
+      ? { title: "Add your first supervisor", description: "Set up supervisor accounts and capacity.",
+          label: "Manage supervisors", page: "supervisors" as AdminPage }
+      : counts.semesters === 0
+        ? { title: "Set up a semester", description: "Configure the semester and its dates.",
+            label: "Manage semesters", page: "semesters" as AdminPage }
+        : counts.students === 0
+          ? { title: "Add student accounts", description: "Import students to begin organizing groups.",
+              label: "Manage students", page: "students" as AdminPage }
+          : counts.groups === 0
+            ? { title: "Organize student groups", description: "Review group formation and supervisor assignments.",
+                label: "Manage groups", page: "groups" as AdminPage }
+            : overviewError
+              ? { title: "Some overview data is unavailable", description: "Open a section to check its latest records.",
+                  label: "Manage groups", page: "groups" as AdminPage }
+              : { title: `Review ${counts.groups} ${counts.groups === 1 ? "group" : "groups"}`,
+                  description: "Check group membership and supervisor assignments.",
+                  label: "Manage groups", page: "groups" as AdminPage };
   const initials =
     name
       .trim()
@@ -240,15 +262,22 @@ export default function AdminDashboard({
               <OverviewSpotlight
                 portal="admin"
                 eyebrow="Admin workspace"
-                title="Keep the academic workflow on track"
-                description="Review groups, manage supervisor assignments, and prepare the active semester."
-                primaryLabel="Manage groups"
-                onPrimary={() => setActivePage("groups")}
-                secondaryLabel="View supervisors"
-                onSecondary={() => setActivePage("supervisors")}
+                title={focus.title}
+                description={focus.description}
+                primaryLabel={focus.label}
+                onPrimary={() => setActivePage(focus.page)}
+                secondaryLabel={focus.page === "supervisors" ? "Manage groups" : "View supervisors"}
+                onSecondary={() => setActivePage(focus.page === "supervisors" ? "groups" : "supervisors")}
               />
 
-              {overviewError && <p className={styles.errorMessage} role="alert">{overviewError}</p>}
+              {overviewError && (
+                <div className={styles.errorMessage} role="alert" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                  <span>{overviewError}</span>
+                  <button type="button" className={styles.secondaryButton} onClick={() => setOverviewRetry(value => value + 1)}>
+                    Retry overview
+                  </button>
+                </div>
+              )}
 
               <section className={styles.metricsGrid}>
                 {([

@@ -11,7 +11,6 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { MyGroup } from "./lib/groups";
 import ProjectSphereBrandIcon from "./ProjectSphereBrandIcon";
-import OverviewSpotlight from "./OverviewSpotlight";
 import StudentProgress from "./StudentProgress";
 import DashboardProgressCard from "./DashboardProgressCard";
 import UpcomingDeadlines from "./UpcomingDeadlines";
@@ -969,19 +968,18 @@ function SupervisorPage({
       isCurrent = false;
     };
   }, [accessToken, attempt, selectedResearchArea]);
-  async function handleResearchAreaChange(area: string) {
-    setSelectedResearchArea(area);
-    setResearchAreaMessage("");
-
-    if (area === "All areas") {
+  async function handleSaveResearchArea() {
+    const area = selectedResearchArea;
+    if (area === "All areas" || isSavingResearchArea) {
       return;
     }
 
     setIsSavingResearchArea(true);
+    setResearchAreaMessage("");
 
     try {
       await setInterestedArea(accessToken, area);
-      setResearchAreaMessage("Research area saved.");
+      setResearchAreaMessage(`${area} saved as your group's research area.`);
     } catch (error) {
       setResearchAreaMessage(
         error instanceof SupervisorApiError
@@ -1104,7 +1102,7 @@ function SupervisorPage({
       <section className={`${styles.panel} ${styles.researchAreaPanel}`}>
         <div className={styles.researchAreaField}>
           <label htmlFor="research-area" className={styles.researchAreaLabel}>
-            Research area
+            Filter supervisors by research area
           </label>
 
           <select
@@ -1112,7 +1110,8 @@ function SupervisorPage({
             className={styles.researchAreaSelect}
             value={selectedResearchArea}
             onChange={(event) => {
-              void handleResearchAreaChange(event.target.value);
+              setSelectedResearchArea(event.target.value);
+              setResearchAreaMessage("");
             }}
             disabled={isSavingResearchArea}
           >
@@ -1124,6 +1123,17 @@ function SupervisorPage({
             <option value="Software Engineering">Software Engineering</option>
             <option value="Computer Networks">Computer Networks</option>
           </select>
+          <p className={styles.researchAreaMessage}>
+            Group leader: save a selected area for your group when ready.
+          </p>
+          <button
+            type="button"
+            className={styles.researchAreaSaveButton}
+            onClick={() => void handleSaveResearchArea()}
+            disabled={selectedResearchArea === "All areas" || isSavingResearchArea}
+          >
+            {isSavingResearchArea ? "Saving…" : "Save group area"}
+          </button>
           {researchAreaMessage && (
             <small className={styles.researchAreaMessage} role="status">
               {researchAreaMessage}
@@ -1315,8 +1325,10 @@ export default function StudentDashboard({
 
       if (!target.closest(`.${styles.moreMenuWrapper}`)) {
         setMoreMenuOpen(false);
-        setNotificationOpen(false);
         setResearchMenuOpen(false);
+      }
+      if (!target.closest(`.${styles.notificationWrapper}`)) {
+        setNotificationOpen(false);
       }
     }
 
@@ -1809,25 +1821,29 @@ export default function StudentDashboard({
                 type="button"
                 className={`${styles.iconButton} ${styles.notificationButton}`}
                 onClick={() => setNotificationOpen((previous) => !previous)}
-                aria-label="Open notifications"
-                aria-haspopup="menu"
+                aria-label="Open project updates"
+                aria-haspopup="dialog"
                 aria-expanded={notificationOpen}
-                title="Notifications"
+                title="Project updates"
               >
                 <Icon name="bell" size={20} />
-
-                <span
-                  className={styles.notificationBadge}
-                  aria-label="No new notifications"
-                >
-                  0
-                </span>
               </button>
 
               {notificationOpen && (
-                <div className={styles.notificationMenu} role="menu">
-                  <h3>Notifications</h3>
-                  <p>No new notifications</p>
+                <div className={styles.notificationMenu} role="dialog" aria-label="Project updates">
+                  <h3>Project updates</h3>
+                  <p>Open a section for its latest status.</p>
+                  <div className={styles.notificationLinks}>
+                    <button type="button" onClick={() => { setActivePage("proposal"); setNotificationOpen(false); }}>
+                      Proposal status <span aria-hidden="true">↗</span>
+                    </button>
+                    <button type="button" onClick={() => { setActivePage("tasks"); setNotificationOpen(false); }}>
+                      Assigned tasks <span aria-hidden="true">↗</span>
+                    </button>
+                    <button type="button" onClick={() => { setActivePage("progress"); setNotificationOpen(false); }}>
+                      Project progress <span aria-hidden="true">↗</span>
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -2281,17 +2297,6 @@ export default function StudentDashboard({
 
               </div>
 
-              <OverviewSpotlight
-                portal="student"
-                eyebrow="Your next step"
-                title="Move your project forward"
-                description="See your group, check proposal updates, and keep track of the next deadline."
-                primaryLabel="Open my group"
-                onPrimary={() => setActivePage("my-group")}
-                secondaryLabel="View progress"
-                onSecondary={() => setActivePage("progress")}
-              />
-
               <StudentProjectJourney
                 key={groupRefreshKey}
                 accessToken={accessToken}
@@ -2315,14 +2320,14 @@ export default function StudentDashboard({
                       <Icon name="supervisor" />
                     </span>
                   </div>
-                  <strong>Find your supervisor</strong>
-                  <p>Explore research areas and rank your preferences.</p>
+                  <strong>Supervisor preferences</strong>
+                  <p>Explore research areas and manage your three choices.</p>
                   <button
                     type="button"
                     className={styles.supervisorShortcutButton}
                     onClick={() => setActivePage("supervisor")}
                   >
-                    Browse supervisors <span aria-hidden="true">↗</span>
+                    Open supervisor page <span aria-hidden="true">↗</span>
                   </button>
                 </section>
                 <ProposalStatusCard accessToken={accessToken} />
