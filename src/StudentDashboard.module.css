@@ -2706,3 +2706,7 @@
     font-size: 12px;
   }
 }
+/* Prevent the Leave Group modal from inheriting card hover movement */
+.statCard:has(.leaveGroupConfirmModal):hover {
+  transform: none;
+}
