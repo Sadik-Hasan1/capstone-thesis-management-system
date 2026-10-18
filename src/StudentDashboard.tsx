@@ -810,10 +810,6 @@ function MyGroupPage({
             aria-labelledby="regenerate-code-title"
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <div className={styles.modalIcon} aria-hidden="true">
-              !
-            </div>
-
             <h2 id="regenerate-code-title">Generate a new join code?</h2>
 
             <p>
@@ -865,7 +861,7 @@ function MyGroupPage({
           }}
         >
           <section
-            className={styles.confirmModal}
+            className={styles.leaveGroupConfirmModal}
             role="dialog"
             aria-modal="true"
             aria-labelledby="lock-group-title"
