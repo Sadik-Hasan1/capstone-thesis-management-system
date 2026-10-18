@@ -8,6 +8,7 @@ import StudentProposalOverview from "./StudentProposalOverview";
 import ProposalStatusCard from "./ProposalStatusCard";
 import PendingTasks from "./PendingTasks";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { FormEvent, ReactNode } from "react";
 import type { MyGroup } from "./lib/groups";
 import ProjectSphereBrandIcon from "./ProjectSphereBrandIcon";
@@ -293,9 +294,10 @@ function MyGroupCard({
             )}
           </div>
 
-          {isLeaveGroupModalOpen && (
-            <div
-              className={styles.modalBackdrop}
+          {isLeaveGroupModalOpen &&
+            createPortal(
+              <div
+                className={styles.modalBackdrop}
               role="presentation"
               onMouseDown={() => {
                 if (!isLeavingGroup) {
@@ -347,8 +349,9 @@ function MyGroupCard({
                   </button>
                 </div>
               </section>
-            </div>
-          )}
+              </div>,
+              document.body,
+            )}
         </>
       )}
 
