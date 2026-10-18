@@ -305,16 +305,12 @@ function MyGroupCard({
               }}
             >
               <section
-                className={styles.confirmModal}
+                className={styles.leaveGroupConfirmModal}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="leave-group-title"
                 onMouseDown={(event) => event.stopPropagation()}
               >
-                <div className={styles.modalIcon} aria-hidden="true">
-                  !
-                </div>
-
                 <h2 id="leave-group-title">Leave this group?</h2>
 
                 <p>
@@ -347,7 +343,7 @@ function MyGroupCard({
                     onClick={confirmLeaveGroup}
                     disabled={isLeavingGroup}
                   >
-                    {isLeavingGroup ? "Leaving..." : "Confirm Leave Group"}
+                    {isLeavingGroup ? "Leaving..." : "Leave Group"}
                   </button>
                 </div>
               </section>
@@ -1130,7 +1126,9 @@ function SupervisorPage({
             type="button"
             className={styles.researchAreaSaveButton}
             onClick={() => void handleSaveResearchArea()}
-            disabled={selectedResearchArea === "All areas" || isSavingResearchArea}
+            disabled={
+              selectedResearchArea === "All areas" || isSavingResearchArea
+            }
           >
             {isSavingResearchArea ? "Saving…" : "Save group area"}
           </button>
@@ -1830,17 +1828,39 @@ export default function StudentDashboard({
               </button>
 
               {notificationOpen && (
-                <div className={styles.notificationMenu} role="dialog" aria-label="Project updates">
+                <div
+                  className={styles.notificationMenu}
+                  role="dialog"
+                  aria-label="Project updates"
+                >
                   <h3>Project updates</h3>
                   <p>Open a section for its latest status.</p>
                   <div className={styles.notificationLinks}>
-                    <button type="button" onClick={() => { setActivePage("proposal"); setNotificationOpen(false); }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActivePage("proposal");
+                        setNotificationOpen(false);
+                      }}
+                    >
                       Proposal status <span aria-hidden="true">↗</span>
                     </button>
-                    <button type="button" onClick={() => { setActivePage("tasks"); setNotificationOpen(false); }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActivePage("tasks");
+                        setNotificationOpen(false);
+                      }}
+                    >
                       Assigned tasks <span aria-hidden="true">↗</span>
                     </button>
-                    <button type="button" onClick={() => { setActivePage("progress"); setNotificationOpen(false); }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActivePage("progress");
+                        setNotificationOpen(false);
+                      }}
+                    >
                       Project progress <span aria-hidden="true">↗</span>
                     </button>
                   </div>
@@ -2164,13 +2184,20 @@ export default function StudentDashboard({
                   tabIndex={-1}
                 >
                   <div className={styles.proposalSectionHeader}>
-                    <span className={styles.proposalSectionIcon} aria-hidden="true">
+                    <span
+                      className={styles.proposalSectionIcon}
+                      aria-hidden="true"
+                    >
                       <Icon name="proposal" size={22} />
                     </span>
                     <div>
-                      <span className={styles.proposalEyebrow}>YOUR NEXT STEP</span>
+                      <span className={styles.proposalEyebrow}>
+                        YOUR NEXT STEP
+                      </span>
                       <h2>Submit a proposal</h2>
-                      <p>Share your topic and document for supervisor review.</p>
+                      <p>
+                        Share your topic and document for supervisor review.
+                      </p>
                     </div>
                   </div>
                   <form
@@ -2218,7 +2245,9 @@ export default function StudentDashboard({
                       {isSubmittingProposal
                         ? "Submitting..."
                         : "Submit proposal"}
-                      {!isSubmittingProposal && <span aria-hidden="true">↗</span>}
+                      {!isSubmittingProposal && (
+                        <span aria-hidden="true">↗</span>
+                      )}
                     </button>
 
                     {proposalMessage && (
@@ -2235,20 +2264,43 @@ export default function StudentDashboard({
                   tabIndex={-1}
                 >
                   <div className={styles.proposalSectionHeader}>
-                    <span className={styles.proposalSectionIcon} aria-hidden="true">
+                    <span
+                      className={styles.proposalSectionIcon}
+                      aria-hidden="true"
+                    >
                       <Icon name="research" size={22} />
                     </span>
                     <div>
-                      <span className={styles.proposalEyebrow}>RESEARCH PATH</span>
+                      <span className={styles.proposalEyebrow}>
+                        RESEARCH PATH
+                      </span>
                       <h2>From idea to review</h2>
                       <p>Keep your topic and supervisor choices together.</p>
                     </div>
                   </div>
 
                   <ol className={styles.proposalSteps}>
-                    <li><span>01</span><div><strong>Explore your research area</strong><p>Choose the field that fits your project.</p></div></li>
-                    <li><span>02</span><div><strong>Submit your proposal</strong><p>Attach the document for your topic.</p></div></li>
-                    <li><span>03</span><div><strong>Follow the review</strong><p>Find feedback and previous rounds above.</p></div></li>
+                    <li>
+                      <span>01</span>
+                      <div>
+                        <strong>Explore your research area</strong>
+                        <p>Choose the field that fits your project.</p>
+                      </div>
+                    </li>
+                    <li>
+                      <span>02</span>
+                      <div>
+                        <strong>Submit your proposal</strong>
+                        <p>Attach the document for your topic.</p>
+                      </div>
+                    </li>
+                    <li>
+                      <span>03</span>
+                      <div>
+                        <strong>Follow the review</strong>
+                        <p>Find feedback and previous rounds above.</p>
+                      </div>
+                    </li>
                   </ol>
 
                   <button
@@ -2280,10 +2332,7 @@ export default function StudentDashboard({
                 </div>
               </div>
 
-              <StudentTasks
-                key={groupRefreshKey}
-                accessToken={accessToken}
-              />
+              <StudentTasks key={groupRefreshKey} accessToken={accessToken} />
             </>
           ) : (
             <>
@@ -2294,7 +2343,6 @@ export default function StudentDashboard({
                     Track your group, proposal, and thesis progress.
                   </p>
                 </div>
-
               </div>
 
               <StudentProjectJourney
@@ -2339,10 +2387,7 @@ export default function StudentDashboard({
               </div>
 
               <div className={styles.panelsGrid}>
-                <PendingTasks
-                  key={groupRefreshKey}
-                  accessToken={accessToken}
-                />
+                <PendingTasks key={groupRefreshKey} accessToken={accessToken} />
 
                 <UpcomingDeadlines
                   key={groupRefreshKey}
