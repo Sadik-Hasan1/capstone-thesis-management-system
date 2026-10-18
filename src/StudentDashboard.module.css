@@ -196,7 +196,11 @@
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(circle at 100% 0%, rgba(139, 92, 246, 0.15), transparent 62%),
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(139, 92, 246, 0.15),
+      transparent 62%
+    ),
     var(--color-glass);
 }
 
@@ -988,10 +992,11 @@
 }
 
 .confirmModal {
-  width: min(100%, 440px);
-  padding: 28px;
+  width: min(100%, 360px);
+  box-sizing: border-box;
+  padding: 24px;
   border: 1px solid var(--color-border);
-  border-radius: 24px;
+  border-radius: 20px;
   background: var(--color-surface, rgba(15, 23, 42, 0.96));
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
   color: var(--color-text);
@@ -1002,7 +1007,7 @@
   width: 42px;
   height: 42px;
   place-items: center;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
   border: 1px solid var(--color-border);
   border-radius: 14px;
   background: var(--color-primary);
@@ -1014,12 +1019,15 @@
 .confirmModal h2 {
   margin: 0;
   font-size: 22px;
+  line-height: 1.3;
 }
 
 .confirmModal > p {
   margin: 10px 0 0;
   color: var(--color-muted);
+  font-size: 14px;
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .modalError {
@@ -1029,18 +1037,29 @@
 
 .modalActions {
   display: flex;
-  justify-content: flex-end;
-  gap: 12px;
+  justify-content: stretch;
+  align-items: stretch;
+  gap: 10px;
   margin-top: 24px;
 }
 
 .modalCancelButton,
 .modalConfirmButton {
+  display: inline-flex;
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 44px;
-  padding: 10px 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 8px;
   border-radius: 12px;
   font: inherit;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -1063,15 +1082,27 @@
 }
 
 @media (max-width: 520px) {
+  .modalBackdrop {
+    padding: 16px;
+  }
+
+  .confirmModal {
+    width: 100%;
+    max-width: 360px;
+    padding: 20px;
+  }
+
   .modalActions {
-    flex-direction: column-reverse;
+    gap: 8px;
   }
 
   .modalCancelButton,
   .modalConfirmButton {
-    width: 100%;
+    padding: 10px 6px;
+    font-size: 12px;
   }
 }
+
 /* Accessible labels: visible to screen readers only */
 .srOnly {
   position: absolute;
@@ -1855,7 +1886,11 @@
 
 .proposalSubmission {
   background:
-    radial-gradient(circle at 100% 0%, rgba(139, 92, 246, 0.13), transparent 42%),
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(139, 92, 246, 0.13),
+      transparent 42%
+    ),
     var(--color-glass);
 }
 
@@ -1938,8 +1973,13 @@
   cursor: pointer;
 }
 
-.proposalSubmitButton:hover { filter: brightness(1.08); }
-.proposalSubmitButton:disabled { cursor: wait; opacity: 0.6; }
+.proposalSubmitButton:hover {
+  filter: brightness(1.08);
+}
+.proposalSubmitButton:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
 
 .proposalSteps {
   display: grid;
@@ -1955,7 +1995,9 @@
   padding: 0 0 21px;
 }
 
-.proposalSteps li:last-child { padding-bottom: 0; }
+.proposalSteps li:last-child {
+  padding-bottom: 0;
+}
 
 .proposalSteps li > span {
   display: grid;
@@ -1970,7 +2012,9 @@
   font-weight: 800;
 }
 
-.proposalSteps strong { font-size: 14px; }
+.proposalSteps strong {
+  font-size: 14px;
+}
 .proposalSteps p {
   margin: 5px 0 0;
   color: var(--color-muted);
@@ -1996,10 +2040,14 @@
   cursor: pointer;
 }
 
-.proposalGuideLink:hover { background: rgba(139, 92, 246, 0.15); }
+.proposalGuideLink:hover {
+  background: rgba(139, 92, 246, 0.15);
+}
 
 @media (max-width: 800px) {
-  .proposalWorkspace { grid-template-columns: 1fr; }
+  .proposalWorkspace {
+    grid-template-columns: 1fr;
+  }
 }
 
 .moreMenuWrapper {
@@ -2383,7 +2431,10 @@
     linear-gradient(145deg, rgba(124, 58, 237, 0.045), transparent 48%),
     var(--color-glass);
   box-shadow: 0 14px 36px rgba(12, 15, 40, 0.07);
-  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
 }
 
 @media (hover: hover) {
