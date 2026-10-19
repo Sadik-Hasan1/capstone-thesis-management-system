@@ -55,7 +55,6 @@ export default function RegisterForm({ onBack }: RegisterFormProps) {
       });
       setRegisteredEmail(read("email").trim());
       setIsCreated(true);
-      setIsCreated(true);
     } catch (err) {
       setError(
         err instanceof TypeError
