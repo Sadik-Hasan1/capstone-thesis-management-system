@@ -36,9 +36,6 @@ function App() {
   const [showPassword, setShowPassword] = useState(false);
   const [emailValue, setEmailValue] = useState("");
   const [passwordValue, setPasswordValue] = useState("");
-  const [selectedRole, setSelectedRole] = useState<
-    "student" | "supervisor" | "admin"
-  >("student");
   const [error, setError] = useState("");
   const [accessToken, setAccessToken] = useState("");
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -83,13 +80,6 @@ function App() {
     try {
       const result = await login(email, password);
       const userProfile = await getProfile(result.access_token);
-
-      if (userProfile.role !== selectedRole) {
-        setError(
-          `This account is registered as ${userProfile.role}. Please select the correct role.`,
-        );
-        return;
-      }
 
       setProfile(userProfile);
       setAccessToken(result.access_token);
@@ -259,29 +249,6 @@ function App() {
         </p>
 
         <form className={styles.loginFields} onSubmit={handleLogin}>
-          <div className={styles.field}>
-            <label htmlFor="login-role" className={styles.floatingLabel}>
-              Sign in as
-            </label>
-
-            <select
-              id="login-role"
-              name="role"
-              className={styles.input}
-              value={selectedRole}
-              onChange={(event) => {
-                setSelectedRole(
-                  event.target.value as "student" | "supervisor" | "admin",
-                );
-                setError("");
-              }}
-              disabled={isSubmitting}
-            >
-              <option value="student">Student</option>
-              <option value="supervisor">Supervisor</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
           <div className={styles.floatingField}>
             <svg
               className={styles.fieldIcon}
@@ -435,22 +402,14 @@ function App() {
         <div className={styles.orDivider}>
           <span>OR</span>
         </div>
-        {selectedRole === "student" ? (
-          <button
-            type="button"
-            className={styles.authSwitch}
-            onClick={() => setShowRegister(true)}
-            disabled={isSubmitting}
-          >
-            New student? Create an account
-          </button>
-        ) : (
-          <p className={styles.description}>
-            {selectedRole === "supervisor"
-              ? "Supervisor accounts must be created by an authorized administrator."
-              : "Admin accounts are provisioned securely; public registration is disabled."}
-          </p>
-        )}
+        <button
+          type="button"
+          className={styles.authSwitch}
+          onClick={() => setShowRegister(true)}
+          disabled={isSubmitting}
+        >
+          New student? Create an account
+        </button>
       </section>
     </main>
   );
