@@ -6,20 +6,31 @@ import styles from "./App.module.css";
 import RegisterForm from "./RegisterForm";
 import ForgotPasswordForm from "./ForgotPasswordForm";
 import ResetPasswordForm from "./ResetPasswordForm";
+import SetPasswordForm from "./SetPasswordForm";
 import LoginSuccessDialog from "./LoginSuccessDialog";
 import StudentDashboard from "./StudentDashboard";
 import SupervisorDashboard from "./SupervisorDashboard";
 import AdminDashboard from "./AdminDashboard";
+
 type Theme = "light" | "dark";
 
 function App() {
   const [showRegister, setShowRegister] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
+
   const [showReset, setShowReset] = useState(
     () => window.location.pathname === "/auth/reset-password",
   );
 
+  const [showSetPassword, setShowSetPassword] = useState(
+    () => window.location.pathname === "/auth/set-password",
+  );
+
   const [resetToken, setResetToken] = useState(
+    () => new URLSearchParams(window.location.search).get("token") ?? "",
+  );
+
+  const [setPasswordToken, setSetPasswordToken] = useState(
     () => new URLSearchParams(window.location.search).get("token") ?? "",
   );
 
@@ -32,6 +43,17 @@ function App() {
     setError("");
     setAccessToken("");
   }
+
+  function leaveSetPassword() {
+    window.history.replaceState(null, "", "/");
+    setSetPasswordToken("");
+    setShowSetPassword(false);
+    setShowRegister(false);
+    setShowForgot(false);
+    setError("");
+    setAccessToken("");
+  }
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [emailValue, setEmailValue] = useState("");
@@ -100,6 +122,7 @@ function App() {
   }
 
   const nextTheme = theme === "dark" ? "light" : "dark";
+
   // Development-only UI previews. These do not grant role access.
   if (
     import.meta.env.DEV &&
@@ -131,6 +154,7 @@ function App() {
       />
     );
   }
+
   if (showDashboard && accessToken && profile) {
     const signOut = () => {
       setShowDashboard(false);
@@ -141,7 +165,9 @@ function App() {
       setShowRegister(false);
       setShowForgot(false);
       setShowReset(false);
+      setShowSetPassword(false);
       setResetToken("");
+      setSetPasswordToken("");
       window.history.replaceState(null, "", "/");
     };
 
@@ -193,6 +219,7 @@ function App() {
       );
     }
   }
+
   return (
     <main className={styles.page}>
       <button
@@ -224,7 +251,9 @@ function App() {
       </button>
 
       {showRegister && <RegisterForm onBack={() => setShowRegister(false)} />}
+
       {showForgot && <ForgotPasswordForm onBack={() => setShowForgot(false)} />}
+
       {showReset && (
         <ResetPasswordForm
           token={resetToken}
@@ -233,10 +262,14 @@ function App() {
         />
       )}
 
+      {showSetPassword && (
+        <SetPasswordForm token={setPasswordToken} onBack={leaveSetPassword} />
+      )}
+
       <section
         className={styles.card}
         aria-labelledby="login-title"
-        hidden={showRegister || showForgot || showReset}
+        hidden={showRegister || showForgot || showReset || showSetPassword}
       >
         <p className={styles.brand}>ProjectSphere</p>
 
@@ -355,6 +388,7 @@ function App() {
               </button>
             </div>
           </div>
+
           <div className={styles.rememberRow}>
             <label className={styles.rememberLabel}>
               <input type="checkbox" />
@@ -373,6 +407,7 @@ function App() {
               Forgot password?
             </button>
           </div>
+
           {error && (
             <p className={styles.errorMessage} role="alert">
               {error}
@@ -385,11 +420,11 @@ function App() {
               role={profile.role}
               onClose={() => {
                 setShowLoginSuccess(false);
-
                 setShowDashboard(true);
               }}
             />
           ) : null}
+
           <button
             type="submit"
             className={styles.signInButton}
@@ -399,9 +434,11 @@ function App() {
             <span aria-hidden="true">→</span>
           </button>
         </form>
+
         <div className={styles.orDivider}>
           <span>OR</span>
         </div>
+
         <button
           type="button"
           className={styles.authSwitch}
