@@ -96,11 +96,11 @@
   border-radius: 24px;
   background: linear-gradient(
     135deg,
-    rgba(35, 30, 66, 0.76),
-    rgba(12, 16, 31, 0.7)
+    rgba(35, 30, 66, 0.86),
+    rgba(12, 16, 31, 0.82)
   );
-  backdrop-filter: blur(10px) saturate(125%);
-  -webkit-backdrop-filter: blur(10px) saturate(125%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
   box-shadow:
     0 16px 44px rgba(2, 6, 23, 0.16),
     inset 0 1px 0 rgba(255, 255, 255, 0.16);
@@ -109,9 +109,11 @@
 .supervisorShell[data-theme="light"] .supervisorNavbar {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.72),
-    rgba(235, 239, 248, 0.66)
+    rgba(255, 255, 255, 0.84),
+    rgba(235, 239, 248, 0.78)
   );
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
   box-shadow:
     0 16px 40px rgba(71, 85, 105, 0.13),
     inset 0 1px 0 rgba(255, 255, 255, 0.8);
