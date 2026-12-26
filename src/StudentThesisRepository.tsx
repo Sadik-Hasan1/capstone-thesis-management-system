@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import styles from "./StudentThesisRepository.module.css";
 
-type Thesis = {
+type Project = {
   id: number;
   group_id: number;
   category: string;
@@ -13,24 +13,26 @@ type Props = {
   accessToken: string;
 };
 
-function isThesis(value: unknown): value is Thesis {
+function isProject(value: unknown): value is Project {
   if (typeof value !== "object" || value === null) return false;
-  const thesis = value as Record<string, unknown>;
+
+  const project = value as Record<string, unknown>;
 
   return (
-    typeof thesis.id === "number" &&
-    Number.isSafeInteger(thesis.id) &&
-    typeof thesis.group_id === "number" &&
-    Number.isSafeInteger(thesis.group_id) &&
-    typeof thesis.category === "string" &&
-    typeof thesis.manuscript_url === "string" &&
-    typeof thesis.is_published === "boolean"
+    typeof project.id === "number" &&
+    Number.isSafeInteger(project.id) &&
+    typeof project.group_id === "number" &&
+    Number.isSafeInteger(project.group_id) &&
+    typeof project.category === "string" &&
+    typeof project.manuscript_url === "string" &&
+    typeof project.is_published === "boolean"
   );
 }
 
 function safeFileUrl(path: string, base: string): string | null {
   try {
     const url = new URL(path, `${base.replace(/\/+$/, "")}/`);
+
     return url.protocol === "https:" || url.protocol === "http:"
       ? url.toString()
       : null;
@@ -39,8 +41,8 @@ function safeFileUrl(path: string, base: string): string | null {
   }
 }
 
-export default function StudentThesisRepository({ accessToken }: Props) {
-  const [theses, setTheses] = useState<Thesis[]>([]);
+export default function StudentProjectRepository({ accessToken }: Props) {
+  const [projects, setProjects] = useState<Project[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
@@ -61,7 +63,7 @@ export default function StudentThesisRepository({ accessToken }: Props) {
         }
 
         const response = await fetch(
-          `${baseUrl.replace(/\/+$/, "")}/theses/repository?category=thesis`,
+          `${baseUrl.replace(/\/+$/, "")}/theses/repository?category=project`,
           {
             headers: {
               Accept: "application/json",
@@ -72,59 +74,70 @@ export default function StudentThesisRepository({ accessToken }: Props) {
           },
         );
 
-        if (!response.ok) throw new Error("Could not load repository");
+        if (!response.ok) {
+          throw new Error("Could not load project repository");
+        }
 
         const result: unknown = await response.json();
 
-        if (!Array.isArray(result) || !result.every(isThesis)) {
+        if (!Array.isArray(result) || !result.every(isProject)) {
           throw new Error("Unexpected repository response");
         }
 
         if (!controller.signal.aborted) {
-          setTheses(
+          setProjects(
             result.filter(
               (item) =>
-                item.is_published && item.category.toLowerCase() === "thesis",
+                item.is_published && item.category.toLowerCase() === "project",
             ),
           );
+
           setStatus("ready");
         }
       } catch {
-        if (!controller.signal.aborted) setStatus("error");
+        if (!controller.signal.aborted) {
+          setStatus("error");
+        }
       }
     }
 
     void loadRepository();
+
     return () => controller.abort();
   }, [accessToken, baseUrl, refresh]);
 
   const filtered = useMemo(() => {
     const clean = query.trim().toLowerCase();
-    if (!clean) return theses;
 
-    return theses.filter((thesis) =>
-      `group #${thesis.group_id} thesis #${thesis.id}`.includes(clean),
+    if (!clean) return projects;
+
+    return projects.filter((project) =>
+      `group #${project.group_id} project #${project.id}`.includes(clean),
     );
-  }, [query, theses]);
+  }, [query, projects]);
 
   return (
     <>
       <div className={styles.heading}>
         <div>
           <p className={styles.eyebrow}>PUBLISHED WORK</p>
-          <h1>Thesis Repository</h1>
-          <p>Explore published thesis manuscripts from other groups.</p>
+          <h1>Project Repository</h1>
+          <p>
+            Explore published project manuscripts and research documents
+            submitted by other groups.
+          </p>
         </div>
       </div>
 
       <section
         className={styles.panel}
-        data-dashboard-search="Thesis Repository"
+        data-dashboard-search="Project Repository"
       >
         <div className={styles.toolbar}>
           <div>
-            <h2>Published theses</h2>
-            {status === "ready" && <p>{theses.length} available</p>}
+            <h2>Published projects</h2>
+
+            {status === "ready" && <p>{projects.length} available</p>}
           </div>
 
           <div className={styles.toolbarActions}>
@@ -132,8 +145,8 @@ export default function StudentThesisRepository({ accessToken }: Props) {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search group or thesis ID"
-              aria-label="Search group or thesis ID"
+              placeholder="Search group or project ID"
+              aria-label="Search group or project ID"
             />
 
             <button
@@ -148,47 +161,47 @@ export default function StudentThesisRepository({ accessToken }: Props) {
 
         {status === "loading" && (
           <p className={styles.message} role="status">
-            Loading published theses…
+            Loading published projects…
           </p>
         )}
 
         {status === "error" && (
           <p className={styles.message} role="alert">
-            Repository couldn’t be loaded. Try Refresh.
+            Project repository couldn’t be loaded. Try Refresh.
           </p>
         )}
 
-        {status === "ready" && theses.length === 0 && (
+        {status === "ready" && projects.length === 0 && (
           <div className={styles.empty}>
             <span aria-hidden="true">◇</span>
-            <strong>No published theses yet</strong>
-            <p>Approved and published theses will appear here.</p>
+            <strong>No published projects yet</strong>
+            <p>Approved and published project manuscripts will appear here.</p>
           </div>
         )}
 
-        {status === "ready" && theses.length > 0 && filtered.length === 0 && (
+        {status === "ready" && projects.length > 0 && filtered.length === 0 && (
           <p className={styles.message}>
-            No thesis matches that group or thesis ID.
+            No project matches that group or project ID.
           </p>
         )}
 
         {status === "ready" && filtered.length > 0 && (
           <div className={styles.list}>
-            {filtered.map((thesis) => {
+            {filtered.map((project) => {
               const fileUrl =
                 typeof baseUrl === "string"
-                  ? safeFileUrl(thesis.manuscript_url, baseUrl)
+                  ? safeFileUrl(project.manuscript_url, baseUrl)
                   : null;
 
               return (
-                <article className={styles.card} key={thesis.id}>
+                <article className={styles.card} key={project.id}>
                   <span className={styles.fileIcon} aria-hidden="true">
                     ▤
                   </span>
 
                   <div className={styles.cardText}>
-                    <h3>Group #{thesis.group_id}</h3>
-                    <p>Thesis #{thesis.id} · Published</p>
+                    <h3>Group #{project.group_id}</h3>
+                    <p>Project #{project.id} · Published</p>
                   </div>
 
                   {fileUrl ? (
@@ -196,7 +209,7 @@ export default function StudentThesisRepository({ accessToken }: Props) {
                       href={fileUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`Open thesis ${thesis.id} from group ${thesis.group_id}`}
+                      aria-label={`Open project ${project.id} from group ${project.group_id}`}
                     >
                       Open manuscript ↗
                     </a>

@@ -5,6 +5,7 @@ import StudentEvidence from "./StudentEvidence";
 import StudentFinalSubmission from "./StudentFinalSubmission";
 import StudentTasks from "./StudentTasks";
 import StudentProposalOverview from "./StudentProposalOverview";
+import StudentProjectRepository from "./StudentProjectRepository";
 import ProposalStatusCard from "./ProposalStatusCard";
 import PendingTasks from "./PendingTasks";
 import { useEffect, useRef, useState } from "react";
@@ -298,57 +299,57 @@ function MyGroupCard({
             createPortal(
               <div
                 className={styles.modalBackdrop}
-              role="presentation"
-              onMouseDown={() => {
-                if (!isLeavingGroup) {
-                  setIsLeaveGroupModalOpen(false);
-                  setLeaveGroupError("");
-                }
-              }}
-            >
-              <section
-                className={styles.leaveGroupConfirmModal}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="leave-group-title"
-                onMouseDown={(event) => event.stopPropagation()}
+                role="presentation"
+                onMouseDown={() => {
+                  if (!isLeavingGroup) {
+                    setIsLeaveGroupModalOpen(false);
+                    setLeaveGroupError("");
+                  }
+                }}
               >
-                <h2 id="leave-group-title">Leave this group?</h2>
+                <section
+                  className={styles.leaveGroupConfirmModal}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="leave-group-title"
+                  onMouseDown={(event) => event.stopPropagation()}
+                >
+                  <h2 id="leave-group-title">Leave this group?</h2>
 
-                <p>
-                  You will no longer be a member of this group. This action
-                  cannot be undone from this screen.
-                </p>
-
-                {leaveGroupError && (
-                  <p className={styles.modalError} role="alert">
-                    {leaveGroupError}
+                  <p>
+                    You will no longer be a member of this group. This action
+                    cannot be undone from this screen.
                   </p>
-                )}
 
-                <div className={styles.modalActions}>
-                  <button
-                    type="button"
-                    className={styles.modalCancelButton}
-                    onClick={() => {
-                      setIsLeaveGroupModalOpen(false);
-                      setLeaveGroupError("");
-                    }}
-                    disabled={isLeavingGroup}
-                  >
-                    Cancel
-                  </button>
+                  {leaveGroupError && (
+                    <p className={styles.modalError} role="alert">
+                      {leaveGroupError}
+                    </p>
+                  )}
 
-                  <button
-                    type="button"
-                    className={styles.modalConfirmButton}
-                    onClick={confirmLeaveGroup}
-                    disabled={isLeavingGroup}
-                  >
-                    {isLeavingGroup ? "Leaving..." : "Leave Group"}
-                  </button>
-                </div>
-              </section>
+                  <div className={styles.modalActions}>
+                    <button
+                      type="button"
+                      className={styles.modalCancelButton}
+                      onClick={() => {
+                        setIsLeaveGroupModalOpen(false);
+                        setLeaveGroupError("");
+                      }}
+                      disabled={isLeavingGroup}
+                    >
+                      Cancel
+                    </button>
+
+                    <button
+                      type="button"
+                      className={styles.modalConfirmButton}
+                      onClick={confirmLeaveGroup}
+                      disabled={isLeavingGroup}
+                    >
+                      {isLeavingGroup ? "Leaving..." : "Leave Group"}
+                    </button>
+                  </div>
+                </section>
               </div>,
               document.body,
             )}
@@ -1268,6 +1269,7 @@ export default function StudentDashboard({
     | "evidence"
     | "progress"
     | "thesis-repository"
+    | "project-repository"
     | "tasks"
     | "settings"
   >("dashboard");
@@ -1380,7 +1382,11 @@ export default function StudentDashboard({
         page: "tasks" as const,
       },
       {
-        keywords: ["thesis repository", "repository"],
+        keywords: ["project repository", "published projects"],
+        page: "project-repository" as const,
+      },
+      {
+        keywords: ["thesis repository", "thesis papers"],
         page: "thesis-repository" as const,
       },
     ];
@@ -1688,6 +1694,18 @@ export default function StudentDashboard({
                     <Icon name="calendar" size={18} />
                     <span>Thesis Repository</span>
                   </button>
+                  <button
+                    type="button"
+                    className={styles.moreMenuItem}
+                    role="menuitem"
+                    onClick={() => {
+                      setActivePage("project-repository");
+                      setMoreMenuOpen(false);
+                    }}
+                  >
+                    <Icon name="research" size={18} />
+                    <span>Project Repository</span>
+                  </button>
                 </div>
               )}
             </div>
@@ -1803,6 +1821,17 @@ export default function StudentDashboard({
                 }}
               >
                 Thesis Repository
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePage("project-repository");
+                  setSearchQuery("");
+                  setSearchMessage("");
+                }}
+              >
+                Project Repository
               </button>
             </div>
 
@@ -2320,6 +2349,8 @@ export default function StudentDashboard({
             <StudentProgress accessToken={accessToken} />
           ) : activePage === "thesis-repository" ? (
             <StudentThesisRepository accessToken={accessToken} />
+          ) : activePage === "project-repository" ? (
+            <StudentProjectRepository accessToken={accessToken} />
           ) : activePage === "tasks" ? (
             <>
               <div className={styles.headingRow}>
