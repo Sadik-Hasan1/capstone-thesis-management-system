@@ -32,12 +32,23 @@ type AdminIconName =
   | "semesters"
   | "theses";
 
-type Counts = { supervisors: number | null; students: number | null; groups: number | null; semesters: number | null };
-const emptyCounts: Counts = { supervisors: null, students: null, groups: null, semesters: null };
+type Counts = {
+  supervisors: number | null;
+  students: number | null;
+  groups: number | null;
+  semesters: number | null;
+};
+const emptyCounts: Counts = {
+  supervisors: null,
+  students: null,
+  groups: null,
+  semesters: null,
+};
 
 function adminUrl(path: string): string {
   const base = import.meta.env.VITE_API_BASE_URL;
-  if (typeof base !== "string" || !base.trim()) throw new Error("API address is missing. Check VITE_API_BASE_URL.");
+  if (typeof base !== "string" || !base.trim())
+    throw new Error("API address is missing. Check VITE_API_BASE_URL.");
   const url = new URL(base);
   url.pathname = `${url.pathname.replace(/\/+$/, "")}${path}`;
   return url.toString();
@@ -86,7 +97,7 @@ const navigation: {
   { page: "students", label: "Students", icon: "students" },
   { page: "groups", label: "Groups", icon: "groups" },
   { page: "semesters", label: "Semesters", icon: "semesters" },
-  { page: "theses", label: "Thesis Oversight", icon: "theses" },
+  { page: "theses", label: "Approval", icon: "theses" },
 ];
 
 export default function AdminDashboard({
@@ -109,16 +120,19 @@ export default function AdminDashboard({
       setOverviewLoading(true);
       setOverviewError("");
       const keys = ["supervisors", "students", "groups", "semesters"] as const;
-      const results = await Promise.allSettled(keys.map(async (key) => {
-        const response = await fetch(adminUrl(`/admin/${key}`), {
-          headers: { Authorization: `Bearer ${accessToken}` },
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error(`Could not load ${key} (${response.status}).`);
-        const data: unknown = await response.json();
-        if (!Array.isArray(data)) throw new Error(`Unexpected ${key} list.`);
-        return data.length;
-      }));
+      const results = await Promise.allSettled(
+        keys.map(async (key) => {
+          const response = await fetch(adminUrl(`/admin/${key}`), {
+            headers: { Authorization: `Bearer ${accessToken}` },
+            signal: controller.signal,
+          });
+          if (!response.ok)
+            throw new Error(`Could not load ${key} (${response.status}).`);
+          const data: unknown = await response.json();
+          if (!Array.isArray(data)) throw new Error(`Unexpected ${key} list.`);
+          return data.length;
+        }),
+      );
       if (controller.signal.aborted) return;
       const next = { ...emptyCounts };
       const failures: string[] = [];
@@ -128,33 +142,63 @@ export default function AdminDashboard({
         else failures.push(key);
       });
       setCounts(next);
-      if (failures.length) setOverviewError(`Could not load: ${failures.join(", ")}.`);
+      if (failures.length)
+        setOverviewError(`Could not load: ${failures.join(", ")}.`);
       setOverviewLoading(false);
     }
     void loadCounts();
     return () => controller.abort();
   }, [accessToken, activePage, overviewRetry]);
   const focus = overviewLoading
-    ? { title: "Loading system overview", description: "Checking people, groups, and semesters.",
-        label: "Manage groups", page: "groups" as AdminPage }
+    ? {
+        title: "Loading system overview",
+        description: "Checking people, groups, and semesters.",
+        label: "Manage groups",
+        page: "groups" as AdminPage,
+      }
     : counts.supervisors === 0
-      ? { title: "Add your first supervisor", description: "Set up supervisor accounts and capacity.",
-          label: "Manage supervisors", page: "supervisors" as AdminPage }
+      ? {
+          title: "Add your first supervisor",
+          description: "Set up supervisor accounts and capacity.",
+          label: "Manage supervisors",
+          page: "supervisors" as AdminPage,
+        }
       : counts.semesters === 0
-        ? { title: "Set up a semester", description: "Configure the semester and its dates.",
-            label: "Manage semesters", page: "semesters" as AdminPage }
+        ? {
+            title: "Set up a semester",
+            description: "Configure the semester and its dates.",
+            label: "Manage semesters",
+            page: "semesters" as AdminPage,
+          }
         : counts.students === 0
-          ? { title: "Add student accounts", description: "Import students to begin organizing groups.",
-              label: "Manage students", page: "students" as AdminPage }
+          ? {
+              title: "Add student accounts",
+              description: "Import students to begin organizing groups.",
+              label: "Manage students",
+              page: "students" as AdminPage,
+            }
           : counts.groups === 0
-            ? { title: "Organize student groups", description: "Review group formation and supervisor assignments.",
-                label: "Manage groups", page: "groups" as AdminPage }
+            ? {
+                title: "Organize student groups",
+                description:
+                  "Review group formation and supervisor assignments.",
+                label: "Manage groups",
+                page: "groups" as AdminPage,
+              }
             : overviewError
-              ? { title: "Some overview data is unavailable", description: "Open a section to check its latest records.",
-                  label: "Manage groups", page: "groups" as AdminPage }
-              : { title: `Review ${counts.groups} ${counts.groups === 1 ? "group" : "groups"}`,
-                  description: "Check group membership and supervisor assignments.",
-                  label: "Manage groups", page: "groups" as AdminPage };
+              ? {
+                  title: "Some overview data is unavailable",
+                  description: "Open a section to check its latest records.",
+                  label: "Manage groups",
+                  page: "groups" as AdminPage,
+                }
+              : {
+                  title: `Review ${counts.groups} ${counts.groups === 1 ? "group" : "groups"}`,
+                  description:
+                    "Check group membership and supervisor assignments.",
+                  label: "Manage groups",
+                  page: "groups" as AdminPage,
+                };
   const initials =
     name
       .trim()
@@ -266,29 +310,71 @@ export default function AdminDashboard({
                 description={focus.description}
                 primaryLabel={focus.label}
                 onPrimary={() => setActivePage(focus.page)}
-                secondaryLabel={focus.page === "supervisors" ? "Manage groups" : "View supervisors"}
-                onSecondary={() => setActivePage(focus.page === "supervisors" ? "groups" : "supervisors")}
+                secondaryLabel={
+                  focus.page === "supervisors"
+                    ? "Manage groups"
+                    : "View supervisors"
+                }
+                onSecondary={() =>
+                  setActivePage(
+                    focus.page === "supervisors" ? "groups" : "supervisors",
+                  )
+                }
               />
 
               {overviewError && (
-                <div className={styles.errorMessage} role="alert" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                <div
+                  className={styles.errorMessage}
+                  role="alert"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    flexWrap: "wrap",
+                  }}
+                >
                   <span>{overviewError}</span>
-                  <button type="button" className={styles.secondaryButton} onClick={() => setOverviewRetry(value => value + 1)}>
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={() => setOverviewRetry((value) => value + 1)}
+                  >
                     Retry overview
                   </button>
                 </div>
               )}
 
               <section className={styles.metricsGrid}>
-                {([
-                  ["Supervisors", "supervisors", "Manage capacity and invitations"],
-                  ["Students", "students", "Import and manage student accounts"],
-                  ["Groups", "groups", "Assign supervisors and resolve conflicts"],
-                  ["Semesters", "semesters", "Control deadlines and active semester"],
-                ] as const).map(([title, key, description]) => (
+                {(
+                  [
+                    [
+                      "Supervisors",
+                      "supervisors",
+                      "Manage capacity and invitations",
+                    ],
+                    [
+                      "Students",
+                      "students",
+                      "Import and manage student accounts",
+                    ],
+                    [
+                      "Groups",
+                      "groups",
+                      "Assign supervisors and resolve conflicts",
+                    ],
+                    [
+                      "Semesters",
+                      "semesters",
+                      "Control deadlines and active semester",
+                    ],
+                  ] as const
+                ).map(([title, key, description]) => (
                   <article className={styles.metricCard} key={title}>
                     <span>{title}</span>
-                    <strong>{overviewLoading ? "…" : (counts[key] ?? "—")}</strong>
+                    <strong>
+                      {overviewLoading ? "…" : (counts[key] ?? "—")}
+                    </strong>
                     <small>{description}</small>
                   </article>
                 ))}
