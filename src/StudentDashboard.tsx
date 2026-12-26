@@ -1571,7 +1571,7 @@ export default function StudentDashboard({
                 aria-haspopup="menu"
               >
                 <Icon name="research" size={18} />
-                <span>Research</span>
+                <span>Project Management</span>
 
                 <svg
                   width="15"
@@ -1611,7 +1611,7 @@ export default function StudentDashboard({
                     }}
                   >
                     <Icon name="supervisor" size={18} />
-                    <span>Final Thesis</span>
+                    <span>Final Submission</span>
                   </button>
                 </div>
               )}
