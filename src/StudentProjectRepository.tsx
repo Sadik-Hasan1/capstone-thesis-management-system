@@ -63,7 +63,7 @@ export default function StudentProjectRepository({ accessToken }: Props) {
         }
 
         const response = await fetch(
-          `${baseUrl.replace(/\/+$/, "")}/theses/repository?category=project`,
+          `${baseUrl.replace(/\/+$/, "")}/projects/repository`,
           {
             headers: {
               Accept: "application/json",
